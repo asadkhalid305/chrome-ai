@@ -3,6 +3,7 @@ import { use, type ReactNode } from 'react'
 import { RevealContext } from '../app/reveal-context'
 import { demoSectionClassNames, type DemoAccent } from '../theme/accent'
 import { ApiAvailabilityInfo, type ApiAvailability } from './api-availability'
+import { DemoFrame } from './demo-frame'
 
 interface DemoSectionProps {
   accent: DemoAccent
@@ -31,22 +32,15 @@ export function DemoSection({
   const revealed = use(RevealContext)
 
   return (
-    <section
-      className={`bg-brand-white rounded-3xl border border-t-4 p-6 shadow-sm sm:p-8 ${accentClasses.section}`}
+    <DemoFrame
+      accent={accent}
+      title={title}
+      description={description}
+      eyebrow={eyebrow}
+      headerDetails={
+        revealed ? <ApiAvailabilityInfo availability={availability} /> : null
+      }
     >
-      <div className="mb-6">
-        <p
-          className={`text-sm font-bold uppercase tracking-[0.18em] ${accentClasses.eyebrow}`}
-        >
-          {eyebrow}
-        </p>
-        <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-950">
-          {title}
-        </h2>
-        <p className="mt-3 max-w-3xl text-slate-600">{description}</p>
-        {revealed ? <ApiAvailabilityInfo availability={availability} /> : null}
-      </div>
-
       {children}
 
       <dl
@@ -61,6 +55,6 @@ export function DemoSection({
           <dd className="mt-1">{lifecycleNote}</dd>
         </div>
       </dl>
-    </section>
+    </DemoFrame>
   )
 }

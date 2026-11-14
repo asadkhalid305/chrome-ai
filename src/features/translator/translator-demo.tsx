@@ -6,11 +6,8 @@ import {
   type RefObject,
 } from 'react'
 
-import {
-  demoSectionClassNames,
-  primaryButtonClassNames,
-  type DemoAccent,
-} from '../../theme/accent'
+import { DemoFrame } from '../../components/demo-frame'
+import { primaryButtonClassNames, type DemoAccent } from '../../theme/accent'
 import {
   primaryButtonShellClassNames,
   textFieldClassNames,
@@ -111,21 +108,13 @@ function TranslatorReader({
   }
 
   const busy = selection.pending || articleRunning
-  const accentClasses = demoSectionClassNames[accent]
   return (
-    <section
-      aria-busy={busy}
-      className={`rounded-3xl border border-t-4 bg-brand-white p-6 shadow-sm sm:p-8 ${accentClasses.section} ${busy ? 'cursor-progress' : ''}`}
+    <DemoFrame
+      accent={accent}
+      title="Translator"
+      description="Read a little Berlin story. Preview a selected passage in another language, or translate the whole article."
+      busy={busy}
     >
-      <header>
-        <h2 className="text-2xl font-bold tracking-tight text-slate-950">
-          Translator
-        </h2>
-        <p className="mt-3 max-w-3xl text-slate-600">
-          Read a little Berlin story. Preview a selected passage in another
-          language, or translate the whole article.
-        </p>
-      </header>
       <form
         className="mt-6 flex items-center justify-end gap-2"
         onSubmit={(event) => {
@@ -204,6 +193,6 @@ function TranslatorReader({
         previewRef={selection.previewRef}
         preview={selection.preview}
       />
-    </section>
+    </DemoFrame>
   )
 }

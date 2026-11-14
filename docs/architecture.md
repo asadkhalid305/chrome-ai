@@ -202,3 +202,26 @@ the selection cancels inference while retaining reusable preparation.
 and checks abort state before publishing even if a native promise ignores abort.
 The feature hook provides distinct selection and sequential article operations;
 only the reader decides when to display a result.
+
+## Reuse across practical experiences
+
+`DemoFrame` is the shared presentation boundary for a section, its accent, title,
+description, and busy cursor/semantics. It has two concrete callers: the minimal
+Translator reader and `DemoSection`, which composes lesson-specific availability
+and lifecycle details around the frame. Future practical API and WebMCP demos
+can use the frame directly without inheriting instructional UI.
+
+Keep a demo's form, submit handler, output placement, and native calls inside its
+feature. Use existing theme exports for repeated visual choices, and use
+`useChromeAiSession` for model capability, preparation, abort, and cleanup.
+WebMCP tool registration is a separate lifecycle and does not belong in the
+model-session hook.
+
+Extract another shared behavior only after two actual features need it and the
+result is easier to read than the direct implementations. Sentence expansion,
+DOM selection restoration, and article translation currently belong only to
+Translator; they stay local until another feature demonstrates the same need.
+Avoid a universal AI hook, configurable demo factory, or global session/state
+store merely to anticipate later APIs. Verify each new native workflow with
+behavioral tests and supported-browser evidence; visual reuse is not evidence
+that a different API works.
