@@ -187,13 +187,17 @@ Comments should not narrate assignments, JSX, or standard hook syntax.
 ## Translator article reader
 
 The Translator slice keeps article content immutable. A local selection
-controller snapshots paragraph offsets, debounces user selection, and guards
+controller snapshots paragraph offsets, expands them with German sentence
+segmentation, debounces user selection, and guards
 results with a revision before rendering a temporary React-owned span. It
 restores the browser range after rendering and recognizes its own selection
 updates. It never mutates React-owned DOM content directly.
 
 The shared session hook exposes cancellable `prepareSession()` so user activation
-can prepare a model without inference. An operation may join that preparation.
+can prepare a model without inference. In the practical reader, pointerup or
+keyup on a valid selection triggers preparation before the debounce so Chrome
+receives user activation. An article action can join this preparation; clearing
+the selection cancels inference while retaining reusable preparation.
 `run()` returns its completed result as well as maintaining observable state,
 and checks abort state before publishing even if a native promise ignores abort.
 The feature hook provides distinct selection and sequential article operations;

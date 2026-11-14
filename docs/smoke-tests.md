@@ -111,3 +111,38 @@ quality was not certified: some native article outputs changed pronouns or used
 awkward phrasing. The lesson keeps the original reversible and explains that
 short excerpts can lose context. Other operating systems, cold-install downloads,
 and assistive-technology screen-reader testing remain unverified.
+
+## 2026-11-14 — Minimal reader and sentence context revision
+
+This revision supersedes the earlier Translator presentation and preparation
+workflow above. The separate documentation remains available, but the practical
+reader has no browser-status panel, instructions, enable/disable controls, or
+embedded teaching section. Its only persistent controls are EN/ES/FR and Translate;
+Revert replaces Translate after a retained translation, and Cancel replaces it
+while an article request is active. Pending work uses a native busy cursor and
+screen-reader-only announcements. Errors remain conditional and visible.
+
+Same desktop Chrome/156 environment and local URL as the earlier run; no browser
+flags/settings changed. Verified from a fresh page load that double-clicking one
+word starts preparation without an enable step and replaces its entire containing
+sentence in English. The next German sentence stays untouched. Escape restores
+the original. This also verifies native user activation from the selection gesture.
+Sentence boundaries use `Intl.Segmenter` with German sentence granularity, including
+all sentences touched by a multi-sentence selection within one paragraph.
+
+Verified Translate → complete English article → Revert in real Chrome. During
+verification, reusing one DOM button for both modes allowed a Revert click to
+submit the newly restored form; distinct button identities now prevent this.
+The final native Revert check retained German with the Translate button idle.
+The compact layout was visually checked on desktop and at 375×900; the temporary
+viewport override was reset. This is a responsive desktop test, not a mobile
+inference claim. The model's language packs were already present; cold download
+behavior was not retested.
+
+Typecheck, all 113 tests, build, and diff checks pass. The existing WebMCP CSS
+warnings remain. Tests cover immediate gesture-based preparation before debounce,
+full-sentence bounds, selections touching multiple sentences, final sentences
+without a full stop, silent invalid selections, busy state cleanup, stale results,
+article atomicity/cancellation/retry, preparation reuse, focus, and idle Revert.
+Native cursor appearance depends on the operating system. Other OSes and screen
+readers remain unverified; the translation-quality limits above still apply.

@@ -8,6 +8,7 @@ import {
 } from 'react'
 
 import {
+  expandToSentences,
   preserveExcerptWhitespace,
   readArticleSelection,
   type ArticleSelection,
@@ -16,6 +17,7 @@ import {
 interface SelectionTranslationOptions {
   enabled: boolean
   targetLanguage: string
+  prepare: () => Promise<boolean>
   translate: (text: string) => Promise<string | undefined>
   cancel: () => void
 }
@@ -28,7 +30,8 @@ export function useSelectionTranslation(options: SelectionTranslationOptions) {
   const bodyRef = useRef<HTMLDivElement>(null)
   const previewRef = useRef<HTMLSpanElement>(null)
   const [preview, setPreview] = useState<SelectionPreview | null>(null)
-  const [message, setMessage] = useState('')
+  const [pending, setPending] = useState(false)
+  const prepared = useRef(false)
   const revision = useRef(0)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const dragging = useRef(false)
@@ -44,10 +47,10 @@ export function useSelectionTranslation(options: SelectionTranslationOptions) {
     active.current = null
     if (hadSelection) cancelRef.current()
     setPreview(null)
-    setMessage('')
+    setPending(false)
   }, [])
 
-  const inspectSelection = useEffectEvent(() => {
+  const inspectSelection = useEffectEvent((userGesture = false) => {
     const root = bodyRef.current
     if (!root || dragging.current) return
     const selection = document.getSelection()
@@ -67,10 +70,18 @@ export function useSelectionTranslation(options: SelectionTranslationOptions) {
       clear()
       return
     }
-    const next = readArticleSelection(root, selection)
+    const raw = readArticleSelection(root, selection)
+    const paragraph =
+      raw && raw !== 'cross-paragraph'
+        ? root.querySelector(`[data-paragraph="${raw.paragraphId}"]`)
+            ?.textContent
+        : null
+    const next =
+      raw && raw !== 'cross-paragraph' && paragraph
+        ? expandToSentences(raw, paragraph)
+        : null
     if (
       next &&
-      next !== 'cross-paragraph' &&
       active.current &&
       next.paragraphId === active.current.paragraphId &&
       next.start === active.current.start &&
@@ -78,31 +89,28 @@ export function useSelectionTranslation(options: SelectionTranslationOptions) {
     )
       return
     clear()
-    if (next === 'cross-paragraph') {
-      setMessage('Select text within one paragraph.')
-      return
-    }
-    if (!next) return
+    if (!next || (!userGesture && !prepared.current)) return
     active.current = next
     const request = revision.current
+    setPending(true)
+    // Start creation inside pointerup/keyup, while transient user activation is
+    // still present. No model is prepared on mount or on an unrelated click.
+    const preparation = options.prepare()
     timer.current = setTimeout(async () => {
       timer.current = null
-      setMessage('Translating selection…')
-      const translation = await options.translate(next.text)
+      const ready = await preparation
       if (revision.current !== request) return
+      prepared.current = ready
+      const translation = ready ? await options.translate(next.text) : undefined
+      if (revision.current !== request) return
+      setPending(false)
       if (translation !== undefined && translation.trim()) {
         setPreview({
           ...next,
           translation: preserveExcerptWhitespace(next.text, translation),
         })
-        setMessage(
-          'Temporary translation. Clear the selection or press Escape to restore German.',
-        )
       } else {
         active.current = null
-        setMessage(
-          'Selection translation did not complete. Select the text again to retry.',
-        )
       }
     }, 400)
   })
@@ -115,7 +123,7 @@ export function useSelectionTranslation(options: SelectionTranslationOptions) {
     }
     const onPointerUp = () => {
       dragging.current = false
-      inspectSelection()
+      inspectSelection(true)
     }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -124,17 +132,22 @@ export function useSelectionTranslation(options: SelectionTranslationOptions) {
       }
     }
     const onSelectionChange = () => inspectSelection()
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') inspectSelection(true)
+    }
     document.addEventListener('pointerdown', onPointerDown)
     document.addEventListener('pointerup', onPointerUp)
     document.addEventListener('pointercancel', onPointerUp)
     document.addEventListener('selectionchange', onSelectionChange)
     document.addEventListener('keydown', onKeyDown)
+    document.addEventListener('keyup', onKeyUp)
     return () => {
       document.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('pointerup', onPointerUp)
       document.removeEventListener('pointercancel', onPointerUp)
       document.removeEventListener('selectionchange', onSelectionChange)
       document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('keyup', onKeyUp)
       revision.current += 1
       if (timer.current) clearTimeout(timer.current)
       active.current = null
@@ -151,5 +164,5 @@ export function useSelectionTranslation(options: SelectionTranslationOptions) {
     else selection?.setBaseAndExtent(text, 0, text, text.textContent!.length)
   }, [preview])
 
-  return { bodyRef, previewRef, preview, message, clear }
+  return { bodyRef, previewRef, preview, pending, clear }
 }

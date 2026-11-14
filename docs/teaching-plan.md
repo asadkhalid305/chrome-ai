@@ -20,15 +20,20 @@ Teach the smallest task-specific API flow:
 
 This is the first lesson because the input, output, and configuration are concrete.
 
-The practical reader uses a bundled fictional German article. Selection previews
-are opt-in after user-triggered preparation: a 400 ms pause within one paragraph
-translates only that excerpt, and deselection or Escape restores the original.
-The explicit Translate article action translates title, introduction, and five
-paragraphs sequentially, then publishes the complete result together. It retains
-the translation until Revert to German and pauses selection previews meanwhile.
-Changing target language resets the reader and destroys the previous session.
-Browser range handling stays in a Translator-local controller; native API calls
-remain in the adapter and hook. How it works is collapsed below the reader.
+The practical reader uses a bundled fictional German article. Selecting a word
+expands the preview to every complete sentence touched within one paragraph.
+Pointer release or keyboard selection starts model preparation under user
+activation; inference follows a 400 ms pause. Deselection or Escape restores the
+original. Translate processes title, introduction, and paragraphs sequentially,
+then publishes the complete article. Revert restores German, and selection
+previews pause while the retained translation is visible.
+
+The practical view deliberately presents a minimal toolbar with EN/ES/FR and
+Translate/Revert. A busy cursor represents pending work; status announcements
+are screen-reader-only, and errors appear only when relevant. It has no browser
+status panel, enable/disable controls, instructions, or embedded teaching panel.
+The separate documentation remains the teaching reference. Other API lessons
+keep their current presentation. Changing language resets the reader and session.
 
 This is the first practical-experience milestone. Implement subsequent APIs,
 including WebMCP declarative and imperative experiences, in separate commits

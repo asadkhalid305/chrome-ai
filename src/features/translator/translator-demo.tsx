@@ -6,12 +6,12 @@ import {
   type RefObject,
 } from 'react'
 
-import { CapabilityStatus } from '../../components/capability-status'
-import { DemoSection } from '../../components/demo-section'
-import { primaryButtonClassNames, type DemoAccent } from '../../theme/accent'
 import {
-  cancelButtonClassNames,
-  fieldLabelClassNames,
+  demoSectionClassNames,
+  primaryButtonClassNames,
+  type DemoAccent,
+} from '../../theme/accent'
+import {
   primaryButtonShellClassNames,
   textFieldClassNames,
 } from '../../theme/field-styles'
@@ -31,14 +31,11 @@ export function TranslatorDemo({ accent }: { accent: DemoAccent }) {
   const languageSelectRef = useRef<HTMLSelectElement>(null)
   const previousLanguage = useRef(targetLanguage)
   useLayoutEffect(() => {
-    // The pair-specific reader remounts; keep keyboard focus on the control
-    // that requested that replacement rather than losing it to the document.
+    // Pair changes remount the reader; return focus to the initiating control.
     if (previousLanguage.current !== targetLanguage)
       languageSelectRef.current?.focus()
     previousLanguage.current = targetLanguage
   }, [targetLanguage])
-  // Remount the reader when the pair changes: all presentation state and DOM
-  // snapshots belong to the session that produced them.
   return (
     <TranslatorReader
       key={targetLanguage}
@@ -62,13 +59,10 @@ function TranslatorReader({
   languageSelectRef: RefObject<HTMLSelectElement | null>
 }) {
   const translator = useTranslator({ sourceLanguage: 'de', targetLanguage })
-  const [selectionEnabled, setSelectionEnabled] = useState(false)
-  const [preparing, setPreparing] = useState(false)
   const [articleRunning, setArticleRunning] = useState(false)
   const [translatedBlocks, setTranslatedBlocks] = useState<string[] | null>(
     null,
   )
-  const [notice, setNotice] = useState('')
   const revision = useRef(0)
   useEffect(
     () => () => {
@@ -76,200 +70,129 @@ function TranslatorReader({
     },
     [],
   )
-  const selection = useSelectionTranslation({
-    enabled: selectionEnabled && !translatedBlocks && !articleRunning,
-    targetLanguage,
-    translate: translator.translateSelection,
-    cancel: translator.cancel,
-  })
   const canRun =
     translator.capability !== 'checking' &&
     translator.capability !== 'unavailable'
-  const buttonClass = `${primaryButtonClassNames[accent]} ${primaryButtonShellClassNames}`
+  const selection = useSelectionTranslation({
+    enabled: canRun && !translatedBlocks && !articleRunning,
+    targetLanguage,
+    prepare: translator.prepareSession,
+    translate: translator.translateSelection,
+    // Keep a user-started preparation available for the next selection or the
+    // article action. Only inference belongs to the temporary selection.
+    cancel: () => {
+      if (translator.request === 'running') translator.cancel()
+    },
+  })
 
-  function cancelWork() {
+  function cancelArticle() {
     revision.current += 1
-    selection.clear()
     translator.cancel()
-    setPreparing(false)
     setArticleRunning(false)
-    setNotice('Translation canceled. The original article is unchanged.')
   }
 
-  async function enableSelection() {
-    const request = ++revision.current
-    setPreparing(true)
-    setNotice('Preparing selection translation…')
-    const ready = await translator.prepareSession()
-    if (request !== revision.current) return
-    setPreparing(false)
-    setSelectionEnabled(ready)
-    setNotice(
-      ready
-        ? 'Selection translation enabled. Select text within one paragraph.'
-        : 'Preparation did not complete. Choose Enable selection translation to retry.',
-    )
-  }
+  useEffect(() => {
+    if (!articleRunning) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') cancelArticle()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [articleRunning])
 
   async function translateArticle() {
     selection.clear()
     const request = ++revision.current
-    setPreparing(false)
     setArticleRunning(true)
-    setNotice(
-      'Translating the article. German stays visible until every block is ready.',
-    )
     const blocks = await translator.translateArticle(articleBlocks)
     if (request !== revision.current) return
     setArticleRunning(false)
-    if (blocks) {
-      setTranslatedBlocks(blocks)
-      setSelectionEnabled(true)
-      setNotice(
-        'Article translated. Selection previews are paused until you revert to German.',
-      )
-    } else
-      setNotice(
-        'Article translation did not complete. Choose Translate article to retry.',
-      )
+    if (blocks) setTranslatedBlocks(blocks)
   }
 
+  const busy = selection.pending || articleRunning
+  const accentClasses = demoSectionClassNames[accent]
   return (
-    <DemoSection
-      accent={accent}
-      eyebrow="API 1"
-      title="Translator"
-      description="Read a little Berlin story. Preview a selected passage in another language, or translate the whole article."
-      availability={{
-        status: 'stable',
-        summary: 'Stable since Chrome 138 on supported desktop Chrome.',
-      }}
-      codePath="translator-api.ts → use-translator.ts → translator-demo.tsx"
-      lifecycleNote="One session per language pair. Selection changes cancel stale work; changing the target language or leaving this tab destroys the session."
-      teachingDetails={
-        <>
-          <p>
-            German is the known source language. Enable selection translation
-            prepares a session after your click; selecting text then translates
-            only that excerpt after a 400 ms pause. Clearing the selection
-            restores the original. Whole-article translation reuses the session
-            and commits all blocks together.
-          </p>
-          <pre className="mt-4 overflow-x-auto rounded-lg bg-slate-950 p-4 text-xs text-slate-100">
-            <code>{`const translator = await Translator.create({\n  sourceLanguage: 'de',\n  targetLanguage: 'en',\n  monitor,\n  signal,\n})\nconst result = await translator.translate(selectedText, { signal })\n// Reuse this session; destroy it when its owner unmounts.\ntranslator.destroy()`}</code>
-          </pre>
-          <p className="mt-3">
-            The adapter checks availability and monitors downloads. The hook
-            owns the native operation; the selection controller owns browser
-            ranges. Output is plain text, not HTML. Short excerpts can lose
-            context and translation quality varies.
-          </p>
-          <a
-            className="mt-3 inline-block font-semibold text-brand-blue underline"
-            href="#docs/translator"
-          >
-            Read the Translator guide
-          </a>
-        </>
-      }
+    <section
+      aria-busy={busy}
+      className={`rounded-3xl border border-t-4 bg-brand-white p-6 shadow-sm sm:p-8 ${accentClasses.section} ${busy ? 'cursor-progress' : ''}`}
     >
-      <CapabilityStatus
-        capability={translator.capability}
-        downloadProgress={translator.downloadProgress}
-      />
+      <header>
+        <h2 className="text-2xl font-bold tracking-tight text-slate-950">
+          Translator
+        </h2>
+        <p className="mt-3 max-w-3xl text-slate-600">
+          Read a little Berlin story. Preview a selected passage in another
+          language, or translate the whole article.
+        </p>
+      </header>
       <form
-        className="mt-5 flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4"
+        className="mt-6 flex items-center justify-end gap-2"
         onSubmit={(event) => {
           event.preventDefault()
-          void translateArticle()
+          if (articleRunning) cancelArticle()
+          else void translateArticle()
         }}
       >
-        <label className={fieldLabelClassNames}>
-          Translate into
+        <label>
+          <span className="sr-only">Translation language</span>
           <select
             ref={languageSelectRef}
-            onKeyDown={(event) => {
-              // Choosing a language must not submit the translation form.
-              if (event.key === 'Enter') event.preventDefault()
-            }}
-            className={`${textFieldClassNames} bg-white`}
+            className={`${textFieldClassNames} bg-white text-sm`}
             value={targetLanguage}
             onChange={(event) => onLanguageChange(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') event.preventDefault()
+            }}
           >
             {languages.map((language) => (
-              <option key={language.code} value={language.code}>
-                {language.name}
+              <option
+                key={language.code}
+                value={language.code}
+                aria-label={language.name}
+              >
+                {language.code.toUpperCase()}
               </option>
             ))}
           </select>
         </label>
+        {/* Separate identities prevent Revert from submitting the restored form. */}
         {translatedBlocks ? (
           <button
+            key="revert"
             type="button"
-            className={buttonClass}
-            onClick={() => {
-              setTranslatedBlocks(null)
-              setNotice(
-                'Original German restored. Selection translation enabled.',
-              )
-            }}
+            className={`${primaryButtonClassNames[accent]} ${primaryButtonShellClassNames}`}
+            onClick={() => setTranslatedBlocks(null)}
           >
-            Revert to German
+            Revert
           </button>
         ) : (
-          <>
-            <button
-              type="submit"
-              className={buttonClass}
-              disabled={!canRun || articleRunning}
-            >
-              Translate article
-            </button>
-            <button
-              type="button"
-              className="rounded-xl border border-slate-400 bg-white px-4 py-2 text-sm font-semibold disabled:opacity-50"
-              disabled={!canRun || preparing || articleRunning}
-              onClick={() => {
-                if (selectionEnabled) {
-                  selection.clear()
-                  setSelectionEnabled(false)
-                  setNotice('Selection translation disabled.')
-                } else void enableSelection()
-              }}
-            >
-              {selectionEnabled
-                ? 'Disable selection translation'
-                : 'Enable selection translation'}
-            </button>
-          </>
-        )}
-        {preparing || articleRunning || translator.request === 'running' ? (
           <button
-            type="button"
-            className={cancelButtonClassNames}
-            onClick={cancelWork}
+            key="translate"
+            type="submit"
+            className={`${primaryButtonClassNames[accent]} ${primaryButtonShellClassNames}`}
+            disabled={!canRun}
+            title={
+              translator.capability === 'unavailable'
+                ? 'Translation is unavailable in this browser.'
+                : undefined
+            }
           >
-            Cancel
+            {articleRunning ? 'Cancel' : 'Translate'}
           </button>
-        ) : null}
+        )}
       </form>
-      <p
-        id="selection-instructions"
-        className="mt-4 text-sm leading-6 text-slate-600"
-      >
-        Enable previews, then select text within one paragraph. Clear the
-        selection or press Escape to restore German.
-      </p>
-      <p
-        role="status"
-        className="mt-2 min-h-6 text-sm font-medium text-slate-700"
-      >
-        {selection.message ||
-          notice ||
-          'The original article is ready to read.'}
-      </p>
+      <span role="status" className="sr-only">
+        {busy
+          ? 'Translating…'
+          : translatedBlocks
+            ? 'Article translated.'
+            : selection.preview
+              ? 'Selection translated.'
+              : 'Original German article.'}
+      </span>
       {translator.error ? (
-        <p role="alert" className="mt-2 text-sm text-brand-red">
+        <p role="alert" className="mt-3 text-sm text-brand-red">
           {translator.error}
         </p>
       ) : null}
@@ -281,6 +204,6 @@ function TranslatorReader({
         previewRef={selection.previewRef}
         preview={selection.preview}
       />
-    </DemoSection>
+    </section>
   )
 }

@@ -338,16 +338,16 @@ export const apiGuides: ApiGuide[] = [
       'Silently translating text without showing the chosen language direction.',
     ],
     playground:
-      'Read an original fictional Berlin article. Enable selection translation to prepare the model, then select text within one body paragraph for a temporary inline preview. Translate article retains all translated blocks until Revert to German.',
+      'Read an original fictional Berlin article. Select text within one body paragraph for a temporary full-sentence preview. The selection gesture prepares the model. Translate retains the whole article until Revert.',
     observe: [
       'A language-pair change creates a different capability check.',
-      'Selection previews start after a 400 ms pause and stop when the selection is cleared or Escape is pressed.',
-      'Translate article publishes only a complete result and pauses previews until Revert to German.',
+      'Selections expand to every complete sentence they touch, then translate after a 400 ms pause. Deselect or press Escape to restore German.',
+      'Translate publishes a complete article and pauses previews until Revert.',
       'Output is displayed as untrusted plain text.',
     ],
     limitations: [
-      'Quality varies by language pair and phrasing; short selections can lose useful context.',
-      'Selection previews are limited to a single body paragraph and require explicit session preparation.',
+      'Quality varies by language pair and phrasing; full-sentence context improves the input without guaranteeing accuracy.',
+      'Selection previews stay within one body paragraph. Preparation starts on pointer release or keyboard selection; model downloads can delay the first preview.',
       'A supported browser may still report a particular pair as unavailable.',
     ],
     lifecycle:
@@ -358,27 +358,27 @@ export const apiGuides: ApiGuide[] = [
         title: 'Preview a passage',
         goal: 'Translate selected text without losing the original article.',
         setup:
-          'Choose English, click Enable selection translation, and wait for preparation.',
+          'Choose EN and select a word in the article.',
         fields: [],
         observe:
-          'Select a sentence inside one paragraph. Only that excerpt changes. Clear the selection or press Escape to restore German.',
+          'The complete containing sentence changes, including its punctuation. A busy cursor indicates work. Clear the selection or press Escape to restore German.',
       },
       {
         title: 'Keep the whole translation',
         goal: 'Compare temporary previews with an explicit article transformation.',
         setup:
-          'Choose Translate article, then wait for all blocks to complete.',
+          'Choose Translate, then wait for all blocks to complete.',
         fields: [],
         observe:
-          'The title, introduction, and all five paragraphs change together. Previews pause. Revert to German restores the complete original.',
+          'The title, introduction, and all five paragraphs change together. Previews pause. Revert restores the complete original.',
       },
       {
         title: 'Change the language pair',
         goal: 'Observe preparation, cancellation, and session replacement.',
-        setup: 'Choose French or Spanish after using English.',
+        setup: 'Choose FR or ES after using EN.',
         fields: [],
         observe:
-          'German returns immediately. The previous session is destroyed, support is checked again, and a new explicit action prepares the new pair. Selecting across paragraphs shows a hint rather than translating.',
+          'German returns immediately. The previous session is destroyed, support is checked again, and the next selection or Translate action prepares the new pair. Cross-paragraph selections are ignored.',
       },
     ],
     sources: [

@@ -108,7 +108,7 @@ describe('Translator demo', () => {
     render(<TranslatorDemo accent="yellow" />)
 
     await user.click(
-      await screen.findByRole('button', { name: 'Translate article' }),
+      await screen.findByRole('button', { name: 'Translate' }),
     )
 
     expect(
@@ -128,7 +128,7 @@ describe('Translator demo', () => {
     render(<TranslatorDemo accent="yellow" />)
 
     const action = await screen.findByRole('button', {
-      name: 'Translate article',
+      name: 'Translate',
     })
     expect(action).toBeEnabled()
     await user.click(action)

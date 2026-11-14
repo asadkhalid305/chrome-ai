@@ -47,7 +47,6 @@ export function ArticleReader({
         className="space-y-6 py-6 font-serif text-lg leading-9 text-slate-800"
         tabIndex={0}
         aria-label="Article body"
-        aria-describedby="selection-instructions"
       >
         {sampleArticle.paragraphs.map((original, index) => {
           const currentPreview =

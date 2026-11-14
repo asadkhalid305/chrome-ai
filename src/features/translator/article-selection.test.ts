@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
+  expandToSentences,
   preserveExcerptWhitespace,
   readArticleSelection,
   splitParagraph,
@@ -72,4 +73,31 @@ describe('article selection offsets', () => {
 it('preserves source whitespace when the model trims the excerpt', () => {
   expect(preserveExcerptWhitespace(' Wörter ', 'Words')).toBe(' Words ')
   expect(preserveExcerptWhitespace('Wörter', '  Words  ')).toBe('Words')
+})
+
+describe('sentence context', () => {
+  const text = 'Erster Satz. Zweiter Satz! Letzter Satz ohne Punkt'
+  const snapshot = (start: number, end: number) => ({
+    paragraphId: 0,
+    start,
+    end,
+    text: text.slice(start, end),
+    backward: false,
+  })
+  it('expands one selected word to its full sentence', () => {
+    expect(expandToSentences(snapshot(16, 20), text).text).toBe('Zweiter Satz!')
+  })
+  it('does not include a preceding sentence for boundary whitespace alone', () => {
+    expect(expandToSentences(snapshot(12, 20), text).text).toBe('Zweiter Satz!')
+  })
+  it('includes all touched sentences', () => {
+    expect(expandToSentences(snapshot(3, 19), text).text).toBe(
+      'Erster Satz. Zweiter Satz!',
+    )
+  })
+  it('handles a final sentence without punctuation', () => {
+    expect(expandToSentences(snapshot(28, 33), text).text).toBe(
+      'Letzter Satz ohne Punkt',
+    )
+  })
 })

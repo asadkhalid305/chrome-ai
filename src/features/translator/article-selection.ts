@@ -58,3 +58,29 @@ export function preserveExcerptWhitespace(source: string, translation: string) {
   const trailing = source.match(/\s*$/)?.[0] ?? ''
   return leading + translation.trim() + trailing
 }
+
+// Use German sentence boundaries rather than splitting on every full stop.
+// A selection spanning sentences includes every sentence it touches.
+export function expandToSentences(
+  selection: ArticleSelection,
+  paragraph: string,
+): ArticleSelection {
+  const segments = [
+    ...new Intl.Segmenter('de', { granularity: 'sentence' }).segment(paragraph),
+  ]
+  const selectedText = paragraph.slice(selection.start, selection.end)
+  const contentStart =
+    selection.start + (selectedText.match(/^\s*/)?.[0].length ?? 0)
+  const contentEnd =
+    selection.end - (selectedText.match(/\s*$/)?.[0].length ?? 0)
+  const touched = segments.filter(
+    ({ index, segment }) =>
+      contentStart < index + segment.length && contentEnd > index,
+  )
+  if (!touched.length) return selection
+  const first = touched[0]!
+  const last = touched[touched.length - 1]!
+  const start = first.index + (first.segment.match(/^\s*/)?.[0].length ?? 0)
+  const end = last.index + last.segment.trimEnd().length
+  return { ...selection, start, end, text: paragraph.slice(start, end) }
+}
