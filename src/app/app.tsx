@@ -107,7 +107,11 @@ export function App() {
             ref={mainRef}
             tabIndex={-1}
           >
-            {!isDocs && revealChromeByDefault ? <PlaygroundHeader /> : null}
+            {!isDocs &&
+            revealChromeByDefault &&
+            selectedDemo.id !== 'translator' ? (
+              <PlaygroundHeader />
+            ) : null}
 
             <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-10">
               {isDocs ? (

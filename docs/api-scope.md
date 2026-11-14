@@ -29,7 +29,7 @@ Status labels below are a reviewed snapshot, not permanent compatibility claims.
 
 | API | Reviewed status | Curriculum role | Initial example |
 | --- | --- | --- | --- |
-| Translator | Stable from Chrome 138 | First task-specific expert-model API | German-to-English text translation |
+| Translator | Stable from Chrome 138 | First task-specific expert-model API | German article: temporary selection preview and reversible whole-article translation |
 | Language Detector | Stable from Chrome 138 | Ranked detection results and API composition | Detect a short form value the model cannot label confidently |
 | Summarizer | Stable from Chrome 138 | Task options, longer input, and model preparation | Reduce uneven meeting notes to short key points |
 | Prompt / `LanguageModel` | Web: stable from Chrome 148; extensions: stable from Chrome 138 | General model, multimodal input, sessions, and structured output | Solve a short reasoning puzzle, answer first |
@@ -70,3 +70,12 @@ Chrome's Early Preview Program provides access to in-progress, unreleased APIs a
 Prefer the current official or Chrome-recommended DOM typings when the React project is scaffolded. Do not hand-maintain a large duplicate browser declaration file if an authoritative type package covers the required API surface.
 
 If the browser typings lag an experimental API, add the smallest local declaration beside that API adapter and explain why it exists.
+
+## Translator practical lesson (reviewed 2026-11-14)
+
+Verified the [official Translator guide](https://developer.chrome.com/docs/ai/translator-api):
+check availability for the exact language pair, create after user activation,
+monitor preparation, and reuse the session for sequential translate calls. The
+reader fixes German as source and offers English, Spanish, and French targets;
+runtime pair availability remains authoritative. This review applies to
+Translator only and does not refresh the other APIs' compatibility claims.

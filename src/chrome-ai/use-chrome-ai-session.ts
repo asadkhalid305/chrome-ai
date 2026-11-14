@@ -37,9 +37,10 @@ export interface ChromeAiSessionConfig<TSession extends DestroyableSession> {
   keepPreviousResult?: boolean
 }
 
-export function useChromeAiSession<TSession extends DestroyableSession, TResult>(
-  config: ChromeAiSessionConfig<TSession>,
-) {
+export function useChromeAiSession<
+  TSession extends DestroyableSession,
+  TResult,
+>(config: ChromeAiSessionConfig<TSession>) {
   const [capability, setCapability] = useState<CapabilityState>('checking')
   const [request, setRequest] = useState<RequestState>('idle')
   const [downloadProgress, setDownloadProgress] = useState<number | null>(null)
@@ -48,7 +49,9 @@ export function useChromeAiSession<TSession extends DestroyableSession, TResult>
 
   const sessionRef = useRef<TSession | null>(null)
   const preparationRef = useRef<Promise<TSession> | null>(null)
+  const preparationControllerRef = useRef<AbortController | null>(null)
   const requestControllerRef = useRef<AbortController | null>(null)
+  const explicitPreparationRef = useRef<AbortController | null>(null)
   // Incremented on every mount, reset, and unmount. Async work compares the
   // value it started with against the current one, which is how a slow model
   // response knows it belongs to a lifecycle nobody is watching any more.
@@ -84,8 +87,12 @@ export function useChromeAiSession<TSession extends DestroyableSession, TResult>
       active = false
       requestControllerRef.current?.abort()
       requestControllerRef.current = null
+      explicitPreparationRef.current?.abort()
+      explicitPreparationRef.current = null
       sessionRef.current?.destroy()
       sessionRef.current = null
+      preparationControllerRef.current?.abort()
+      preparationControllerRef.current = null
       preparationRef.current = null
     }
     // `config` holds fresh closures every render, so this is keyed on the reset
@@ -114,14 +121,28 @@ export function useChromeAiSession<TSession extends DestroyableSession, TResult>
     if (preparationRef.current) return prepare(signal)
 
     const lifecycle = lifecycleRef.current
+    // The download belongs to the session, not the first request. Superseding
+    // a request must not abort preparation that its replacement is joining.
+    const preparationController = new AbortController()
+    preparationControllerRef.current = preparationController
     setCapability('downloading')
     setDownloadProgress(0)
     setError(null)
 
     const creation = (async () => {
       try {
-        const session = await config.create(setDownloadProgress, signal)
-        if (lifecycleRef.current !== lifecycle) {
+        const session = await config.create((progress) => {
+          if (
+            lifecycleRef.current === lifecycle &&
+            !preparationController.signal.aborted
+          ) {
+            setDownloadProgress(progress)
+          }
+        }, preparationController.signal)
+        if (
+          lifecycleRef.current !== lifecycle ||
+          preparationController.signal.aborted
+        ) {
           // The demo went away while the model downloaded. Chrome already
           // created the session, so destroy it here or it leaks.
           session.destroy()
@@ -133,7 +154,7 @@ export function useChromeAiSession<TSession extends DestroyableSession, TResult>
         return session
       } catch (reason) {
         if (lifecycleRef.current !== lifecycle) throw reason
-        if (isAbortError(reason)) {
+        if (preparationController.signal.aborted || isAbortError(reason)) {
           // A canceled download leaves the model downloadable, not broken.
           setCapability('downloadable')
           setDownloadProgress(null)
@@ -148,11 +169,45 @@ export function useChromeAiSession<TSession extends DestroyableSession, TResult>
     const preparation = creation.finally(() => {
       if (preparationRef.current === preparation) {
         preparationRef.current = null
+        preparationControllerRef.current = null
       }
     })
 
     preparationRef.current = preparation
     return preparation
+  }
+
+  // Preparation is an explicit user action, independent of inference. A run
+  // may join this download without aborting the controller that owns it.
+  async function prepareSession(): Promise<boolean> {
+    const lifecycle = lifecycleRef.current
+    const current = explicitPreparationRef.current
+    const controller =
+      current && !current.signal.aborted ? current : new AbortController()
+    explicitPreparationRef.current = controller
+    setError(null)
+    setRequest('idle')
+    try {
+      await prepare(controller.signal)
+      return lifecycleRef.current === lifecycle && !controller.signal.aborted
+    } catch (reason) {
+      if (
+        lifecycleRef.current === lifecycle &&
+        explicitPreparationRef.current === controller &&
+        !requestControllerRef.current
+      ) {
+        setRequest(
+          controller.signal.aborted || isAbortError(reason)
+            ? 'canceled'
+            : 'error',
+        )
+      }
+      return false
+    } finally {
+      if (explicitPreparationRef.current === controller) {
+        explicitPreparationRef.current = null
+      }
+    }
   }
 
   // Throws the cached session away so the next request creates a fresh one. Some
@@ -198,13 +253,16 @@ export function useChromeAiSession<TSession extends DestroyableSession, TResult>
     try {
       const session = await prepare(controller.signal)
       if (!isActiveRequest()) return
+      controller.signal.throwIfAborted()
       const nextResult = await operation(session, controller.signal)
       if (!isActiveRequest()) return
+      controller.signal.throwIfAborted()
       setResult(nextResult)
       setRequest('success')
+      return nextResult
     } catch (reason) {
       if (!isActiveRequest()) return
-      if (isAbortError(reason)) {
+      if (controller.signal.aborted || isAbortError(reason)) {
         setRequest('canceled')
       } else {
         setRequest('error')
@@ -218,10 +276,26 @@ export function useChromeAiSession<TSession extends DestroyableSession, TResult>
   }
 
   function cancel() {
+    if (requestControllerRef.current || explicitPreparationRef.current)
+      setRequest('canceled')
     requestControllerRef.current?.abort()
+    explicitPreparationRef.current?.abort()
+    preparationControllerRef.current?.abort()
+    if (preparationRef.current) {
+      setCapability('downloadable')
+      setDownloadProgress(null)
+    }
   }
 
   const state: DemoState = { capability, request, downloadProgress, error }
 
-  return { state, result, setResult, run, cancel, discardSession }
+  return {
+    state,
+    result,
+    setResult,
+    run,
+    cancel,
+    discardSession,
+    prepareSession,
+  }
 }

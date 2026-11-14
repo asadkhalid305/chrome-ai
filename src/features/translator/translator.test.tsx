@@ -1,4 +1,10 @@
-import { act, render, renderHook, screen, waitFor } from '@testing-library/react'
+import {
+  act,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -21,7 +27,10 @@ describe('Translator demo', () => {
       create,
     })
 
-    await translatorApi.create({ sourceLanguage: 'de', targetLanguage: 'en' }, vi.fn())
+    await translatorApi.create(
+      { sourceLanguage: 'de', targetLanguage: 'en' },
+      vi.fn(),
+    )
 
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({ sourceLanguage: 'de', targetLanguage: 'en' }),
@@ -42,9 +51,14 @@ describe('Translator demo', () => {
     )
 
     await waitFor(() => expect(result.current.capability).toBe('ready'))
-    await act(() => result.current.translate('Browser-KI läuft lokal.'))
+    await act(() =>
+      result.current.translateSelection('Browser-KI läuft lokal.'),
+    )
 
-    expect(result.current.output).toBe('Built-in AI runs locally.')
+    expect(result.current.result).toEqual({
+      kind: 'selection',
+      text: 'Built-in AI runs locally.',
+    })
     expect(result.current.request).toBe('success')
     unmount()
     expect(session.destroy).toHaveBeenCalledOnce()
@@ -70,9 +84,9 @@ describe('Translator demo', () => {
     )
 
     await waitFor(() => expect(result.current.capability).toBe('ready'))
-    let request: Promise<void>
+    let request: Promise<string | undefined>
     act(() => {
-      request = result.current.translate('Browser-KI läuft lokal.')
+      request = result.current.translateSelection('Browser-KI läuft lokal.')
     })
     unmount()
     resolveCreate(session)
@@ -93,9 +107,13 @@ describe('Translator demo', () => {
     const user = userEvent.setup()
     render(<TranslatorDemo accent="yellow" />)
 
-    await user.click(await screen.findByRole('button', { name: 'Translate' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Translate article' }),
+    )
 
-    expect(await screen.findByText('Translated on device.')).toBeVisible()
+    expect(
+      await screen.findByRole('heading', { name: 'Translated on device.' }),
+    ).toBeVisible()
   })
 
   it('lets the user join an in-progress model download', async () => {
@@ -110,11 +128,13 @@ describe('Translator demo', () => {
     render(<TranslatorDemo accent="yellow" />)
 
     const action = await screen.findByRole('button', {
-      name: 'Download model and translate',
+      name: 'Translate article',
     })
     expect(action).toBeEnabled()
     await user.click(action)
 
-    expect(await screen.findByText('Prepared translation.')).toBeVisible()
+    expect(
+      await screen.findByRole('heading', { name: 'Prepared translation.' }),
+    ).toBeVisible()
   })
 })

@@ -325,7 +325,7 @@ export const apiGuides: ApiGuide[] = [
     status: 'Stable',
     statusDetail: 'Stable from Chrome 138 on supported desktop environments.',
     prerequisites: [
-      'Choose different supported source and target languages.',
+      'The sample article is German. Choose English, Spanish, or French as the target.',
       'Expect a model download the first time a language pair is used.',
       'Use feature detection; the API is not available on mobile.',
     ],
@@ -338,14 +338,16 @@ export const apiGuides: ApiGuide[] = [
       'Silently translating text without showing the chosen language direction.',
     ],
     playground:
-      'The demo creates one translator for the selected language pair, displays download state, translates one editable string, and destroys the old translator when the pair changes.',
+      'Read an original fictional Berlin article. Enable selection translation to prepare the model, then select text within one body paragraph for a temporary inline preview. Translate article retains all translated blocks until Revert to German.',
     observe: [
       'A language-pair change creates a different capability check.',
-      'Idioms may preserve meaning rather than word order.',
+      'Selection previews start after a 400 ms pause and stop when the selection is cleared or Escape is pressed.',
+      'Translate article publishes only a complete result and pauses previews until Revert to German.',
       'Output is displayed as untrusted plain text.',
     ],
     limitations: [
-      'Quality varies by language pair and phrasing.',
+      'Quality varies by language pair and phrasing; short selections can lose useful context.',
+      'Selection previews are limited to a single body paragraph and require explicit session preparation.',
       'A supported browser may still report a particular pair as unavailable.',
     ],
     lifecycle:
@@ -353,45 +355,30 @@ export const apiGuides: ApiGuide[] = [
     demoId: 'translator',
     exercises: [
       {
-        title: 'Translate a concrete update',
-        goal: 'Establish the basic German-to-English flow.',
-        setup: 'Choose German → English.',
-        fields: [
-          {
-            label: 'Text to translate',
-            value:
-              'Der Zug nach Hamburg fährt heute zehn Minuten später vom Gleis sieben ab.',
-          },
-        ],
-        observe: 'Check that time, destination, and platform remain precise.',
+        title: 'Preview a passage',
+        goal: 'Translate selected text without losing the original article.',
+        setup:
+          'Choose English, click Enable selection translation, and wait for preparation.',
+        fields: [],
+        observe:
+          'Select a sentence inside one paragraph. Only that excerpt changes. Clear the selection or press Escape to restore German.',
       },
       {
-        title: 'Challenge an idiom',
-        goal: 'See whether meaning survives a non-literal phrase.',
-        setup: 'Choose Spanish → English.',
-        fields: [
-          {
-            label: 'Text to translate',
-            value:
-              'Aunque el proyecto empezó con mal pie, al final salió a pedir de boca.',
-          },
-        ],
+        title: 'Keep the whole translation',
+        goal: 'Compare temporary previews with an explicit article transformation.',
+        setup:
+          'Choose Translate article, then wait for all blocks to complete.',
+        fields: [],
         observe:
-          'Compare the conveyed meaning with a word-for-word translation.',
+          'The title, introduction, and all five paragraphs change together. Previews pause. Revert to German restores the complete original.',
       },
       {
-        title: 'Preserve tone and punctuation',
-        goal: 'Try an informal French message with emphasis.',
-        setup: 'Choose French → English.',
-        fields: [
-          {
-            label: 'Text to translate',
-            value:
-              'Franchement, cette démo est super utile — mais n’oublie pas de fermer la session !',
-          },
-        ],
+        title: 'Change the language pair',
+        goal: 'Observe preparation, cancellation, and session replacement.',
+        setup: 'Choose French or Spanish after using English.',
+        fields: [],
         observe:
-          'Look for the informal tone, negation, em dash, and exclamation mark.',
+          'German returns immediately. The previous session is destroyed, support is checked again, and a new explicit action prepares the new pair. Selecting across paragraphs shows a hint rather than translating.',
       },
     ],
     sources: [
@@ -400,7 +387,7 @@ export const apiGuides: ApiGuide[] = [
         url: 'https://developer.chrome.com/docs/ai/translator-api',
       },
     ],
-    reviewedOn: '2026-07-24',
+    reviewedOn: '2026-11-14',
   },
   {
     id: 'language-detector',

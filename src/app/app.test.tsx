@@ -210,8 +210,8 @@ describe('Chrome AI demo tabs', () => {
     const user = userEvent.setup()
     await renderApp()
 
-    await user.click(await screen.findByRole('button', { name: 'Translate' }))
-    await screen.findByText('Translated on device.')
+    await user.click(await screen.findByRole('button', { name: 'Translate article' }))
+    await screen.findByRole('heading', { name: 'Translated on device.' })
     await user.click(screen.getByRole('tab', { name: '3. Summarizer' }))
 
     await waitFor(() => expect(destroy).toHaveBeenCalledOnce())

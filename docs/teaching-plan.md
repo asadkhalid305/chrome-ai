@@ -13,12 +13,27 @@ The project should also remain pleasant for an experienced frontend developer to
 Teach the smallest task-specific API flow:
 
 1. check a language pair;
-2. create a translator;
-3. translate one user-provided string;
+2. explicitly prepare a translator after a user action;
+3. translate a selected article excerpt;
 4. render the result as text;
 5. destroy the session.
 
 This is the first lesson because the input, output, and configuration are concrete.
+
+The practical reader uses a bundled fictional German article. Selection previews
+are opt-in after user-triggered preparation: a 400 ms pause within one paragraph
+translates only that excerpt, and deselection or Escape restores the original.
+The explicit Translate article action translates title, introduction, and five
+paragraphs sequentially, then publishes the complete result together. It retains
+the translation until Revert to German and pauses selection previews meanwhile.
+Changing target language resets the reader and destroys the previous session.
+Browser range handling stays in a Translator-local controller; native API calls
+remain in the adapter and hook. How it works is collapsed below the reader.
+
+This is the first practical-experience milestone. Implement subsequent APIs,
+including WebMCP declarative and imperative experiences, in separate commits
+only after the Translator review. The practical-experiences branch must not be
+merged without the owner's explicit instruction.
 
 ### Lesson 2: Language Detector
 

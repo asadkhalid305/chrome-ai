@@ -45,3 +45,69 @@ A real enabled-Chrome smoke test remains intentionally pending. When suitable
 trial or Early Preview Program access is available, record the Chrome version,
 operating system, enabled flags or trial token, initial capability state, and a
 non-empty or structured result for each production adapter here.
+
+## 2026-11-14 — Practical Translator article reader
+
+- URL: `http://127.0.0.1:5174/#playground/translator` (main app, not workshop).
+- Browser: desktop Google Chrome; runtime user agent reports Chrome/156.0.0.0,
+  Macintosh / MacIntel. The reduced UA OS string is not the actual OS version.
+- Host OS: macOS 27.2, build 26B123 (`sw_vers`).
+- Language pairs: German → English, French, and Spanish.
+- No Chrome flags, trial enrollment, browser settings, or extensions were changed.
+  Existing profile flags/trial enrollment were not audited. The local app's
+  existing configuration hid WebMCP; automated tests separately verified its
+  default-on and explicitly disabled states.
+- Production adapters and native models were used throughout these checks.
+
+### Observed outcomes
+
+- Initial English availability was `downloadable`; an explicit Enable selection
+  translation click prepared the model, showed download progress, and reached
+  ready. Subsequent availability checks could report ready. French and Spanish
+  also progressed from downloadable to ready on explicit article translation.
+  Progress quickly reached 100%; this is not evidence of a cold installation,
+  the full network transfer, or a particular model download size.
+- A double-click selection and a mouse-drag excerpt produced temporary English
+  text inline. The selected range remained highlighted after the output changed
+  length. Escape restored the original German paragraph.
+- Double-click followed immediately by Shift+Right adjustments produced a preview
+  of the adjusted selection. A resize to 768 px preserved both the native
+  selection and the preview; Escape restored the original afterward.
+- A backward mouse drag produced a French inline preview and retained its
+  highlighted selection. Escape restored German. A cross-paragraph drag showed
+  “Select text within one paragraph.” without replacing article content.
+- Whole-article actions returned non-empty title, introduction, and all five
+  paragraphs in English, French, and Spanish. The original remained visible
+  during preparation/inference, then the entire article changed. Revert restored
+  German. Selecting text in the retained Spanish view left that view unchanged.
+- Cancel during an active French article request visibly reported cancellation
+  and retained the original article. One earlier cancellation attempt finished
+  before the click; it is not counted as cancellation evidence.
+- Changing target language reset the reader and required a new explicit action.
+  The selector retained keyboard focus, and Enter while choosing a language did
+  not start translation. Switching to Summarizer and back reset Translator to
+  its original German article, English target, and disabled selection previews.
+- Visual checks at 375×900, 768×1000, and the normal desktop viewport found
+  readable wrapping and usable controls. These are responsive desktop Chrome
+  checks, not evidence of mobile inference support. Temporary viewport overrides
+  were reset.
+- The Translator hides the large general playground heading and puts version
+  details, code, and lifecycle explanation under its collapsed How it works
+  section; other lessons keep their existing layout.
+
+### Automated coverage and limits
+
+Typecheck, all 111 tests, production build, and `git diff --check` passed after
+implementation. The build retains the three baseline WebMCP pseudo-class warnings.
+Deterministic fixtures cover absent/unavailable support, download and operation
+errors, cancellation with late native promises, session reuse/replacement and
+cleanup, debounce, exact offsets, repeated text, whitespace boundaries, atomic
+article commits, and stale previews after clear/disable/language change/article
+translation/unmount. Native UI checks do not independently prove every timing
+permutation or network failure case.
+
+No cloud service or prewritten translation supplied these outputs. Translation
+quality was not certified: some native article outputs changed pronouns or used
+awkward phrasing. The lesson keeps the original reversible and explains that
+short excerpts can lose context. Other operating systems, cold-install downloads,
+and assistive-technology screen-reader testing remain unverified.

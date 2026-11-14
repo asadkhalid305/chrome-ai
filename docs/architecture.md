@@ -183,3 +183,18 @@ Comments should answer one of these questions:
 - What teaching decision intentionally avoids a production abstraction?
 
 Comments should not narrate assignments, JSX, or standard hook syntax.
+
+## Translator article reader
+
+The Translator slice keeps article content immutable. A local selection
+controller snapshots paragraph offsets, debounces user selection, and guards
+results with a revision before rendering a temporary React-owned span. It
+restores the browser range after rendering and recognizes its own selection
+updates. It never mutates React-owned DOM content directly.
+
+The shared session hook exposes cancellable `prepareSession()` so user activation
+can prepare a model without inference. An operation may join that preparation.
+`run()` returns its completed result as well as maintaining observable state,
+and checks abort state before publishing even if a native promise ignores abort.
+The feature hook provides distinct selection and sequential article operations;
+only the reader decides when to display a result.
