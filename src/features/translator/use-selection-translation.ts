@@ -37,7 +37,11 @@ export function useSelectionTranslation(options: SelectionTranslationOptions) {
   const dragging = useRef(false)
   const active = useRef<ArticleSelection | null>(null)
   const cancelRef = useRef(options.cancel)
-  cancelRef.current = options.cancel
+  // clear() also runs from form handlers. Update the callback after commit so
+  // an abandoned render cannot change which active request it cancels.
+  useLayoutEffect(() => {
+    cancelRef.current = options.cancel
+  }, [options.cancel])
 
   const clear = useCallback(() => {
     const hadSelection = active.current !== null
@@ -125,6 +129,16 @@ export function useSelectionTranslation(options: SelectionTranslationOptions) {
       dragging.current = false
       inspectSelection(true)
     }
+    const onPointerCancel = () => {
+      dragging.current = false
+      clear()
+      // Clear only our article's canceled selection so a later selectionchange
+      // cannot revive the abandoned run or start model preparation.
+      const selection = document.getSelection()
+      if (bodyRef.current?.contains(selection?.anchorNode ?? null)) {
+        selection?.removeAllRanges()
+      }
+    }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         clear()
@@ -137,14 +151,14 @@ export function useSelectionTranslation(options: SelectionTranslationOptions) {
     }
     document.addEventListener('pointerdown', onPointerDown)
     document.addEventListener('pointerup', onPointerUp)
-    document.addEventListener('pointercancel', onPointerUp)
+    document.addEventListener('pointercancel', onPointerCancel)
     document.addEventListener('selectionchange', onSelectionChange)
     document.addEventListener('keydown', onKeyDown)
     document.addEventListener('keyup', onKeyUp)
     return () => {
       document.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('pointerup', onPointerUp)
-      document.removeEventListener('pointercancel', onPointerUp)
+      document.removeEventListener('pointercancel', onPointerCancel)
       document.removeEventListener('selectionchange', onSelectionChange)
       document.removeEventListener('keydown', onKeyDown)
       document.removeEventListener('keyup', onKeyUp)

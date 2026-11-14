@@ -149,6 +149,42 @@ describe('minimal Translator reader', () => {
     )
   })
 
+  it('does not prepare or translate a canceled pointer selection', async () => {
+    const { create, translate } = setup()
+    await act(async () => {})
+    fireEvent.pointerDown(paragraph())
+    select(0, 10, 0, false, false)
+    fireEvent.pointerCancel(paragraph())
+    fireEvent(document, new Event('selectionchange'))
+    await settle()
+    expect(create).not.toHaveBeenCalled()
+    expect(translate).not.toHaveBeenCalled()
+    expect(document.getSelection()!.isCollapsed).toBe(true)
+  })
+
+  it('discards an in-flight preview when the pointer gesture is canceled', async () => {
+    let resolve!: (value: string) => void
+    const translate = vi.fn(
+      () =>
+        new Promise<string>((yes) => {
+          resolve = yes
+        }),
+    )
+    setup(translate)
+    await act(async () => {})
+    select(0, 10)
+    await settle()
+    fireEvent.pointerCancel(paragraph())
+    fireEvent(document, new Event('selectionchange'))
+    await act(async () => resolve('Abandoned preview'))
+    expect(paragraph().textContent).toBe(original)
+    expect(translate).toHaveBeenCalledOnce()
+    expect(screen.queryByText('Abandoned preview')).not.toBeInTheDocument()
+    expect(screen.getByRole('article').closest('section')).not.toHaveClass(
+      'cursor-progress',
+    )
+  })
+
   it('prepares immediately on keyboard selection before the debounce', async () => {
     const { create, translate } = setup()
     await act(async () => {})
@@ -212,28 +248,33 @@ describe('minimal Translator reader', () => {
     expect(translate).toHaveBeenLastCalledWith(firstSentence, expect.anything())
   })
 
-  it('commits atomically and stops scheduling blocks after Cancel', async () => {
-    let resolve!: (value: string) => void
-    const translate = vi
-      .fn(async (text: string) => text)
-      .mockResolvedValueOnce('Translated title')
-      .mockImplementationOnce(
-        () =>
-          new Promise<string>((yes) => {
-            resolve = yes
-          }),
-      )
-    const { user } = setup(translate)
-    await user.click(await screen.findByRole('button', { name: 'Translate' }))
-    expect(translate).toHaveBeenCalledTimes(2)
-    expect(
-      screen.getByRole('heading', { name: sampleArticle.title }),
-    ).toBeVisible()
-    await user.click(screen.getByRole('button', { name: 'Cancel' }))
-    await act(async () => resolve('Late introduction'))
-    expect(translate).toHaveBeenCalledTimes(2)
-    expect(paragraph().textContent).toBe(original)
-  })
+  it.each(['button', 'escape'])(
+    'commits atomically and cancels through %s',
+    async (method) => {
+      let resolve!: (value: string) => void
+      const translate = vi
+        .fn(async (text: string) => text)
+        .mockResolvedValueOnce('Translated title')
+        .mockImplementationOnce(
+          () =>
+            new Promise<string>((yes) => {
+              resolve = yes
+            }),
+        )
+      const { user } = setup(translate)
+      await user.click(await screen.findByRole('button', { name: 'Translate' }))
+      expect(translate).toHaveBeenCalledTimes(2)
+      expect(
+        screen.getByRole('heading', { name: sampleArticle.title }),
+      ).toBeVisible()
+      if (method === 'button')
+        await user.click(screen.getByRole('button', { name: 'Cancel' }))
+      else fireEvent.keyDown(document, { key: 'Escape' })
+      await act(async () => resolve('Late introduction'))
+      expect(translate).toHaveBeenCalledTimes(2)
+      expect(paragraph().textContent).toBe(original)
+    },
+  )
 
   it('retains German on an empty block or model failure and can retry', async () => {
     const translate = vi

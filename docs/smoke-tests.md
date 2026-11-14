@@ -146,3 +146,20 @@ without a full stop, silent invalid selections, busy state cleanup, stale result
 article atomicity/cancellation/retry, preparation reuse, focus, and idle Revert.
 Native cursor appearance depends on the operating system. Other OSes and screen
 readers remain unverified; the translation-quality limits above still apply.
+
+## 2026-11-14 — Reuse and code-quality review
+
+`DemoFrame` now provides presentation shared by the practical Translator reader
+and the existing lesson wrapper. API calls, forms, result handling, and selection
+behavior remain feature-local. The reuse boundary for later APIs and WebMCP is
+recorded in architecture.md; this does not implement any additional API.
+
+Canceled pointer gestures no longer start model preparation or revive an
+abandoned preview through selectionchange. Regression tests cover cancellation
+before preparation and rejection of a late result. Article Escape handling reads
+current committed callbacks, and the selection controller updates its stable
+cancel callback after commit rather than during render.
+
+Typecheck, all 116 tests, build, and diff checks pass. The existing WebMCP CSS
+warnings remain. This review used deterministic tests and did not repeat native
+inference or extend the earlier browser compatibility evidence.
