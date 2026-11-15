@@ -32,8 +32,8 @@ The practical view deliberately presents a minimal toolbar with EN/ES/FR and
 Translate/Revert. A busy cursor represents pending work; status announcements
 are screen-reader-only, and errors appear only when relevant. It has no browser
 status panel, enable/disable controls, instructions, or embedded teaching panel.
-The separate documentation remains the teaching reference. Other API lessons
-keep their current presentation. Changing language resets the reader and session.
+The separate documentation remains the teaching reference. API lessons not yet
+converted keep their current presentation. Changing language resets the reader and session.
 
 This is the first practical-experience milestone. Implement subsequent APIs,
 including WebMCP declarative and imperative experiences, in separate commits
@@ -43,6 +43,16 @@ merged without the owner's explicit instruction.
 ### Lesson 2: Language Detector
 
 Teach confidence-ranked language detection and how a task-specific expert model can feed a second API without hiding either native call. Keep detection runnable on its own before pairing it with Translator.
+
+The practical example is a local community feed. Detect languages labels the
+bundled posts sequentially; submitting a new local post classifies that text.
+Both actions reuse the same lifecycle-scoped detector and require a user action
+before preparation. Labels expand to ranked confidence details. The 80% label
+threshold is an example display policy; uncertain or residual results never set
+a confident language attribute on the post. Cancel preserves completed labels,
+leaves unfinished posts retryable, and rejects late results. Posts remain readable
+and can be added locally when native inference is unavailable. No backend,
+translation chaining, persistence, or external posting is part of this lesson.
 
 ### Lesson 3: Summarizer
 

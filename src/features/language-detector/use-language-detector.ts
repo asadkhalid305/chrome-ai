@@ -21,7 +21,7 @@ export function useLanguageDetector(
   async function detect(input: string) {
     // Detection returns every candidate language ranked by confidence, not a
     // single answer, so the demo can show how sure the model is.
-    await session.run((detector, signal) => detector.detect(input, { signal }))
+    return session.run((detector, signal) => detector.detect(input, { signal }))
   }
 
   return {

@@ -411,51 +411,50 @@ export const apiGuides: ApiGuide[] = [
       'Treating low-confidence short text as certain.',
     ],
     playground:
-      'The demo reuses one detector and renders the top three candidates with confidence percentages.',
+      'The Local board labels fictional community posts through one reusable detector. Detect languages checks unlabeled posts; Post adds a local message and checks it. Each label opens the top three confidence-ranked candidates.',
     observe: [
       'Long, coherent sentences usually produce a clearer first candidate.',
       'Short, name-like input is where confidence genuinely spreads; the API labels the whole text, so mixed-language input still resolves to whichever language dominates.',
-      'A successful request may still be uncertain.',
+      'A successful request may still be uncertain. The example requires 80% confidence for a named label; this is an application policy, not a Chrome accuracy guarantee.',
     ],
     limitations: [
       'Names, abbreviations, and shared vocabulary are inherently ambiguous.',
       'The API identifies language; it does not translate or explain the text.',
+      'Posts stay in component memory. Nothing is sent to a community service, and reloading resets the feed.',
     ],
     lifecycle:
       'Reuse the detector for repeated checks, abort active work on cancel, and destroy it during cleanup.',
     demoId: 'language-detector',
     exercises: [
       {
-        title: 'Clear single-language input',
-        goal: 'See a high-confidence result from a complete sentence.',
+        title: 'Label the neighborhood feed',
+        goal: 'See language detection inside a product interaction.',
+        setup: 'Choose Detect languages on the Local board.',
+        fields: [],
+        observe:
+          'Original posts remain unchanged. Open a language label to inspect its confidence and alternatives. The short address can remain uncertain.',
+      },
+      {
+        title: 'Add a local post',
+        goal: 'Classify user-written text without sending it to a server.',
+        setup: 'Enter this text in New post, then choose Post.',
         fields: [
           {
-            label: 'Text to inspect',
+            label: 'New post',
             value:
               'La aplicación puede detectar el idioma antes de elegir un traductor.',
           },
         ],
-        observe: 'Spanish should lead the ranked candidates.',
+        observe:
+          'The post appears locally and receives its own label. Spanish should lead, but review the reported confidence.',
       },
       {
-        title: 'Mix two languages',
-        goal: 'Challenge the ranking with code-switching.',
-        fields: [
-          {
-            label: 'Text to inspect',
-            value:
-              'Bonjour tout le monde, today we are testing language detection in the browser.',
-          },
-        ],
+        title: 'Challenge a confident label',
+        goal: 'Observe uncertainty when a post contains little evidence.',
+        setup: 'Enter a short or ambiguous post, then inspect the label.',
+        fields: [{ label: 'New post', value: 'Gift' }],
         observe:
-          'Compare French and English confidence instead of expecting one perfect label.',
-      },
-      {
-        title: 'Use an ambiguous word',
-        goal: 'Expose the weak evidence in very short input.',
-        fields: [{ label: 'Text to inspect', value: 'Gift' }],
-        observe:
-          'The result can differ from the intended language; focus on confidence.',
+          'The example may show Language uncertain or Not identified instead of assigning a named language. A short word can also be confidently misclassified; the score is not proof of meaning.',
       },
     ],
     sources: [
@@ -464,7 +463,7 @@ export const apiGuides: ApiGuide[] = [
         url: 'https://developer.chrome.com/docs/ai/language-detection',
       },
     ],
-    reviewedOn: '2026-07-24',
+    reviewedOn: '2026-11-15',
   },
   {
     id: 'summarizer',

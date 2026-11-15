@@ -32,7 +32,7 @@ const browserLanguageDetector = () =>
 export const languageDetectorApi: LanguageDetectorAdapter = {
   async availability() {
     const factory = browserLanguageDetector()
-    // This API takes no create options, so availability needs no arguments.
+    // This example uses the default detector model, without language hints.
     return factory ? factory.availability() : 'unavailable'
   },
 

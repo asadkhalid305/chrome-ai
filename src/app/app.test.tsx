@@ -217,3 +217,15 @@ describe('Chrome AI demo tabs', () => {
     await waitFor(() => expect(destroy).toHaveBeenCalledOnce())
   })
 })
+
+it('uses registry presentation metadata to keep practical views minimal', async () => {
+  vi.stubEnv('VITE_REVEAL_CHROME', 'true')
+  const user = userEvent.setup()
+  await renderApp()
+  const header = { name: 'Learn Chrome built-in AI one native API at a time.' }
+  expect(screen.queryByRole('heading', header)).not.toBeInTheDocument()
+  await user.click(screen.getByRole('tab', { name: '2. Language Detector' }))
+  expect(screen.queryByRole('heading', header)).not.toBeInTheDocument()
+  await user.click(screen.getByRole('tab', { name: '3. Summarizer' }))
+  expect(screen.getByRole('heading', header)).toBeVisible()
+})

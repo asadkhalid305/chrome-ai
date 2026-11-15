@@ -109,7 +109,7 @@ export function App() {
           >
             {!isDocs &&
             revealChromeByDefault &&
-            selectedDemo.id !== 'translator' ? (
+            selectedDemo.presentation !== 'practical' ? (
               <PlaygroundHeader />
             ) : null}
 

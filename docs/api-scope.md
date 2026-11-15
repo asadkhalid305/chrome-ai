@@ -30,7 +30,7 @@ Status labels below are a reviewed snapshot, not permanent compatibility claims.
 | API | Reviewed status | Curriculum role | Initial example |
 | --- | --- | --- | --- |
 | Translator | Stable from Chrome 138 | First task-specific expert-model API | German article: temporary selection preview and reversible whole-article translation |
-| Language Detector | Stable from Chrome 138 | Ranked detection results and API composition | Detect a short form value the model cannot label confidently |
+| Language Detector | Stable from Chrome 138 | Ranked detection results and API composition | Label posts in a local multilingual community feed |
 | Summarizer | Stable from Chrome 138 | Task options, longer input, and model preparation | Reduce uneven meeting notes to short key points |
 | Prompt / `LanguageModel` | Web: stable from Chrome 148; extensions: stable from Chrome 138 | General model, multimodal input, sessions, and structured output | Solve a short reasoning puzzle, answer first |
 | Prompt sampling parameters | Origin-trial capability on the web | Explain experimental model controls without making output deterministic | Compare supported sampling settings |
@@ -79,3 +79,13 @@ monitor preparation, and reuse the session for sequential translate calls. The
 reader fixes German as source and offers English, Spanish, and French targets;
 runtime pair availability remains authoritative. This review applies to
 Translator only and does not refresh the other APIs' compatibility claims.
+
+## Language Detector practical lesson (reviewed 2026-11-15)
+
+Checked the [official Language Detector guide](https://developer.chrome.com/docs/ai/language-detection).
+Keep availability, user-activated creation, download monitoring, `detect` ranked
+results, abort, and destruction visible in the adapter/hook boundary. The feed
+uses the default detector without language hints and does not invoke Translator.
+The model cannot identify every language or guarantee accuracy for short input.
+The confidence threshold used for feed labels is an application choice, not a
+Chrome requirement or accuracy claim. This review does not update other APIs.

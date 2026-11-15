@@ -225,3 +225,18 @@ Avoid a universal AI hook, configurable demo factory, or global session/state
 store merely to anticipate later APIs. Verify each new native workflow with
 behavioral tests and supported-browser evidence; visual reuse is not evidence
 that a different API works.
+
+## Practical community feed
+
+The Language Detector feature separates the native operation (`useLanguageDetector`),
+local post orchestration (`useCommunityFeed`), confidence policy (`describeLanguage`),
+and post presentation. The shared session hook returns each operation's result so
+sequential posts can retain independent labels; it never knows about posts.
+Post updates are guarded by a feature-owned revision and retain the original text.
+Cancel keeps completed labels and lets the user retry only unfinished posts.
+
+The registry's optional `presentation` metadata selects practical or lesson
+framing. Translator and Language Detector mark themselves practical, and App
+reads this metadata rather than growing conditions based on individual API ids.
+Unspecified entries keep the existing lesson header. Future practical API and
+WebMCP conversions should update their registry entry, not add an App branch.

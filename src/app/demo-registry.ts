@@ -20,6 +20,7 @@ export interface Demo {
   component: ComponentType<{ accent: DemoAccent }>
   accent: DemoAccent
   track?: 'webmcp'
+  presentation?: 'practical' | 'lesson'
 }
 
 type DemoDefinition = Omit<Demo, 'accent'>
@@ -28,9 +29,15 @@ type DemoDefinition = Omit<Demo, 'accent'>
 // navigation.ts. Order is the curriculum order, and it also decides each demo's
 // accent color, so a new demo cannot repeat its neighbor's color by accident.
 const apiDemos: DemoDefinition[] = [
-  { id: 'translator', label: 'Translator', component: TranslatorDemo },
+  {
+    id: 'translator',
+    label: 'Translator',
+    component: TranslatorDemo,
+    presentation: 'practical',
+  },
   {
     id: 'language-detector',
+    presentation: 'practical',
     label: 'Language Detector',
     component: LanguageDetectorDemo,
   },

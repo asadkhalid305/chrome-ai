@@ -5,6 +5,7 @@ import {
   renderHook,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -58,9 +59,9 @@ describe('Language Detector demo', () => {
     vi.stubGlobal('LanguageDetector', {
       availability: vi.fn().mockResolvedValue('available'),
       create: vi.fn().mockResolvedValue({
-        detect: vi.fn().mockResolvedValue([
-          { detectedLanguage: 'es', confidence: 0.98 },
-        ]),
+        detect: vi
+          .fn()
+          .mockResolvedValue([{ detectedLanguage: 'es', confidence: 0.98 }]),
         destroy: vi.fn(),
       }),
     })
@@ -68,11 +69,12 @@ describe('Language Detector demo', () => {
     render(<LanguageDetectorDemo accent="red" />)
 
     await user.click(
-      await screen.findByRole('button', { name: 'Detect language' }),
+      await screen.findByRole('button', { name: 'Detect languages' }),
     )
 
-    expect(await screen.findByText('Spanish')).toBeVisible()
-    expect(screen.getByText('98.0%')).toBeVisible()
+    const post = within(screen.getByRole('article', { name: 'Post by Lina' }))
+    await user.click(await post.findByText('Spanish', { selector: 'summary' }))
+    expect(post.getByText('98.0%')).toBeVisible()
   })
 
   it('names the residual candidate Chrome closes the list with', async () => {
@@ -91,10 +93,14 @@ describe('Language Detector demo', () => {
     render(<LanguageDetectorDemo accent="red" />)
 
     await user.click(
-      await screen.findByRole('button', { name: 'Detect language' }),
+      await screen.findByRole('button', { name: 'Detect languages' }),
     )
 
-    expect(await screen.findByText('Not identified')).toBeVisible()
+    const post = within(screen.getByRole('article', { name: 'Post by Lina' }))
+    await user.click(
+      await post.findByText('Language uncertain', { selector: 'summary' }),
+    )
+    expect(post.getByText('Not identified')).toBeVisible()
     expect(screen.queryByText('root')).not.toBeInTheDocument()
   })
 
@@ -112,11 +118,15 @@ describe('Language Detector demo', () => {
     render(<LanguageDetectorDemo accent="red" />)
 
     const action = await screen.findByRole('button', {
-      name: 'Download model and detect',
+      name: 'Detect languages',
     })
     expect(action).toBeEnabled()
     await user.click(action)
 
-    expect(await screen.findByText('Spanish')).toBeVisible()
+    expect(
+      await within(
+        screen.getByRole('article', { name: 'Post by Lina' }),
+      ).findByText('Spanish', { selector: 'summary' }),
+    ).toBeVisible()
   })
 })

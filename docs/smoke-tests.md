@@ -163,3 +163,52 @@ cancel callback after commit rather than during render.
 Typecheck, all 116 tests, build, and diff checks pass. The existing WebMCP CSS
 warnings remain. This review used deterministic tests and did not repeat native
 inference or extend the earlier browser compatibility evidence.
+
+## 2026-11-15 — Language Detector community feed
+
+- URL: `http://127.0.0.1:5174/#playground/language-detector`.
+- Browser: desktop Chrome; runtime UA reports Chrome/156.0.0.0, Macintosh /
+  MacIntel. Host OS: macOS 27.2, build 26B123 (`sw_vers`). The reduced UA OS
+  string is not the actual OS version.
+- Production Language Detector adapter and native model; no cloud fallback,
+  trial changes, browser settings changes, or extension changes.
+- No inference on initial render. Detect languages explicitly checks the sample
+  posts; Post adds a component-local message and identifies that text. Leaving
+  the demo or reloading discards local feed state.
+
+### Native outcomes
+
+Detect languages labeled the long German, Spanish, and French sample posts with
+the corresponding language names. Their text remained unchanged. The short
+address sample received Language uncertain. Opening its label showed competing
+English (37.2%), Spanish (13.8%), and Catalan (12.7%) candidates in this run;
+these values are observations, not deterministic expected output.
+
+A locally submitted English message about a neighborhood book exchange appeared
+as a new You / Local post card and received an English label. The composer
+cleared after submission. Confidence details expanded through the native summary
+control. No post was sent to a remote community service.
+
+Visual checks at desktop, 375×900, and 768×1000 confirmed readable cards,
+wrapping labels, and usable composer/actions. Temporary viewport overrides were
+reset. These are desktop responsive checks, not mobile inference evidence.
+The practical view has no browser-status or instructional panel. Registry
+presentation metadata preserves the minimal Translator view and the current
+lesson presentation for APIs not yet converted.
+
+### Verification and limits
+
+Typecheck, all 134 tests, production build, and diff checks pass. Existing WebMCP
+CSS warnings remain. Fixtures cover initial non-preparation, sequential calls and
+session reuse, independent labels, local publishing and composer focus, uncertainty,
+residual/malformed candidates, cancellation by button/Escape, preservation of
+completed labels and posts on error, retry, unavailable-browser local posting,
+unmount cleanup, and late-result rejection. The registry presentation test covers
+both practical views and an existing lesson.
+
+Native inference completed quickly; cold downloads, network failure, and native
+cancellation timing were not independently characterized in this run. The final
+composer focus refinement is covered by component tests. The 80% named-label
+threshold is an application policy, not a Chrome accuracy guarantee. Other OSes
+and screen readers remain unverified. This check does not extend compatibility
+claims for the other APIs.
