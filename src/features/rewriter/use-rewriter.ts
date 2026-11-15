@@ -1,5 +1,3 @@
-import { useRef } from 'react'
-
 import { useChromeAiSession } from '../../chrome-ai/use-chrome-ai-session'
 import {
   rewriterApi,
@@ -8,52 +6,41 @@ import {
   type RewriterSession,
 } from './rewriter-api'
 
-// Availability is probed with the default change because Chrome answers per
-// option set, and the demo has to say something before the user picks one.
-const defaultChange: RewriteChange = 'more-formal'
-
-export function useRewriter(adapter: RewriterAdapter = rewriterApi) {
-  // The change the current session was created with, or null before the first
-  // request. A ref rather than state because it is read while creating a session,
-  // not while rendering.
-  const sessionChangeRef = useRef<RewriteChange | null>(null)
-
+export function useRewriter(
+  change: RewriteChange = 'more-formal',
+  adapter: RewriterAdapter = rewriterApi,
+) {
+  // Tone and length are immutable native options. The shared reset lifecycle
+  // owns cancellation, late creation cleanup, and re-probing for the exact pair.
   const session = useChromeAiSession<RewriterSession, string>({
-    availability: () => adapter.availability(defaultChange),
+    availability: () => adapter.availability(change),
     create: (onDownloadProgress, signal) =>
-      adapter.create(
-        sessionChangeRef.current ?? defaultChange,
-        onDownloadProgress,
-        signal,
-      ),
+      adapter.create(change, onDownloadProgress, signal),
+    resetKey: change,
   })
 
-  async function rewrite(input: string, change: RewriteChange) {
-    // Tone and length are fixed when Chrome creates the rewriter, so a different
-    // requested change needs a different session. Recording the change before
-    // any await keeps two submits for the same change sharing one session.
-    const previousChange = sessionChangeRef.current
-    sessionChangeRef.current = change
-    if (previousChange !== null && previousChange !== change) {
-      await session.discardSession()
-    }
-
-    await session.run((rewriter, signal) =>
-      rewriter.rewrite(input, {
-        // Naming the details that must survive gives the shorter and more formal
-        // rewrites something to be judged against, since both are free to drop
-        // whatever the context does not protect.
+  async function rewrite(input: string) {
+    if (!input.trim()) return
+    await session.run(async (rewriter, signal) => {
+      const text = await rewriter.rewrite(input, {
         context:
-          'Keep the meaning of this message, and keep every date, time, place, number, and version it mentions.',
+          'Keep the meaning of this message, and keep every date, time, place, number, and version it mentions. Do not add facts, promises, or requests.',
         signal,
-      }),
-    )
+      })
+      if (!text.trim())
+        throw new Error('The model returned an empty rewrite. Try again.')
+      return text.trim()
+    })
   }
-
+  function clearSuggestion() {
+    session.cancel()
+    session.setResult(null)
+  }
   return {
     ...session.state,
     output: session.result ?? '',
     rewrite,
+    clearSuggestion,
     cancel: session.cancel,
   }
 }

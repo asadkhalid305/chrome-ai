@@ -13,6 +13,7 @@ import { RewriterDemo } from './rewriter-demo'
 import {
   rewriterApi,
   type RewriterAdapter,
+  type RewriteChange,
   type RewriterSession,
 } from './rewriter-api'
 import { useRewriter } from './use-rewriter'
@@ -56,11 +57,16 @@ describe('Rewriter demo', () => {
         .mockResolvedValueOnce(firstSession)
         .mockResolvedValueOnce(secondSession),
     }
-    const { result, unmount } = renderHook(() => useRewriter(adapter))
+    const { result, unmount, rerender } = renderHook(
+      ({ change }: { change: RewriteChange }) => useRewriter(change, adapter),
+      { initialProps: { change: 'more-formal' as RewriteChange } },
+    )
 
     await waitFor(() => expect(result.current.capability).toBe('ready'))
-    await act(() => result.current.rewrite('Original', 'more-formal'))
-    await act(() => result.current.rewrite('Original', 'shorter'))
+    await act(() => result.current.rewrite('Original'))
+    rerender({ change: 'shorter' })
+    await waitFor(() => expect(result.current.capability).toBe('ready'))
+    await act(() => result.current.rewrite('Original'))
 
     expect(firstSession.destroy).toHaveBeenCalledOnce()
     unmount()
@@ -71,18 +77,18 @@ describe('Rewriter demo', () => {
     vi.stubGlobal('Rewriter', {
       availability: vi.fn().mockResolvedValue('available'),
       create: vi.fn().mockResolvedValue({
-        rewrite: vi.fn().mockResolvedValue('Please join our workshop next week.'),
+        rewrite: vi
+          .fn()
+          .mockResolvedValue('Please join our workshop next week.'),
         destroy: vi.fn(),
       }),
     })
     const user = userEvent.setup()
     render(<RewriterDemo accent="red" />)
-    const original = screen.getByRole('textbox', { name: 'Original text' })
+    const original = screen.getByRole('textbox', { name: 'Your message' })
     const originalValue = (original as HTMLTextAreaElement).value
 
-    await user.click(
-      await screen.findByRole('button', { name: 'Rewrite separately' }),
-    )
+    await user.click(await screen.findByRole('button', { name: 'Rewrite' }))
 
     expect(original).toHaveValue(originalValue)
     expect(
@@ -93,14 +99,14 @@ describe('Rewriter demo', () => {
   it('shows a native error separately from browser unavailability', async () => {
     vi.stubGlobal('Rewriter', {
       availability: vi.fn().mockResolvedValue('available'),
-      create: vi.fn().mockRejectedValue(new Error('Trial access was rejected.')),
+      create: vi
+        .fn()
+        .mockRejectedValue(new Error('Trial access was rejected.')),
     })
     const user = userEvent.setup()
     render(<RewriterDemo accent="red" />)
 
-    await user.click(
-      await screen.findByRole('button', { name: 'Rewrite separately' }),
-    )
+    await user.click(await screen.findByRole('button', { name: 'Rewrite' }))
 
     expect(await screen.findByText('Trial access was rejected.')).toBeVisible()
   })
@@ -117,7 +123,7 @@ describe('Rewriter demo', () => {
     render(<RewriterDemo accent="red" />)
 
     const action = await screen.findByRole('button', {
-      name: 'Download model and rewrite',
+      name: 'Rewrite',
     })
     expect(action).toBeEnabled()
     await user.click(action)
@@ -140,14 +146,14 @@ describe('Rewriter demo', () => {
           }),
       ),
     }
-    const { result } = renderHook(() => useRewriter(adapter))
+    const { result } = renderHook(() => useRewriter('more-formal', adapter))
 
     await waitFor(() => expect(result.current.capability).toBe('downloadable'))
     let firstRewrite: Promise<void>
     let secondRewrite: Promise<void>
     act(() => {
-      firstRewrite = result.current.rewrite('First', 'more-formal')
-      secondRewrite = result.current.rewrite('Second', 'more-formal')
+      firstRewrite = result.current.rewrite('First')
+      secondRewrite = result.current.rewrite('Second')
     })
 
     expect(adapter.create).toHaveBeenCalledOnce()

@@ -29,11 +29,9 @@ export interface ChromeAiSessionConfig<TSession extends DestroyableSession> {
     onDownloadProgress: (progress: number) => void,
     signal?: AbortSignal,
   ) => Promise<TSession>
-  // Probe availability again and reset the feature when this changes. Translator
-  // uses the language pair, because a different pair is a different model.
+  // Probe again and replace the session when its fixed options change.
   resetKey?: string
-  // Keep the previous result on screen while a new request runs. Writer needs
-  // this because its draft is an editable textarea the user may have typed into.
+  // Keep a completed result visible while another request runs.
   keepPreviousResult?: boolean
 }
 

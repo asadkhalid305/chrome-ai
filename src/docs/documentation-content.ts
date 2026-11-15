@@ -747,9 +747,10 @@ export const apiGuides: ApiGuide[] = [
     summary:
       'Transform existing content by one visible tone or length choice while keeping the original available.',
     status: 'Developer trial',
-    statusDetail: 'Experimental writing-assistance API; verify current trial access.',
+    statusDetail:
+      'Experimental writing-assistance API; verify current trial access.',
     prerequisites: [
-      'Enable the writing-assistance flags listed in the playground.',
+      'Check the current Rewriter guide for experimental access. Its localhost setup currently names chrome://flags/#rewriter-api.',
       'Choose one of the demo’s exact tone or length changes.',
     ],
     goodFor: [
@@ -761,11 +762,11 @@ export const apiGuides: ApiGuide[] = [
       'Silently overwriting the original text.',
     ],
     playground:
-      'The demo creates a Rewriter for the selected immutable option and returns a separate alternative below the original.',
+      'The message editor shows a separate tone or length suggestion. Only Apply replaces Your message. Undo restores the exact previous text until manual editing starts. Editing the source or setting clears candidates and cancels old work.',
     observe: [
       'Tone changes should preserve facts.',
       'Length changes can introduce or omit nuance.',
-      'Changing the option destroys the previous configured session.',
+      'Changing the option destroys the previous session and checks availability for the selected setting; it does not start inference.',
     ],
     limitations: [
       'The API can still alter meaning while producing fluent prose.',
@@ -776,43 +777,43 @@ export const apiGuides: ApiGuide[] = [
     demoId: 'rewriter',
     exercises: [
       {
-        title: 'Make a request more formal',
-        goal: 'Change tone without changing the deadline.',
-        setup: 'Choose “Use a more formal tone”.',
+        title: 'Make a message more formal',
+        goal: 'Change tone while preserving checkable details.',
+        setup:
+          'Choose More formal, then Rewrite. Compare the suggestion with Your message before choosing Apply.',
         fields: [
           {
-            label: 'Original text',
+            label: 'Your message',
             value:
               'Hey, can you send me the accessibility report by Friday? I need it for the review.',
           },
         ],
-        observe: 'Confirm Friday and the reason remain intact.',
+        observe:
+          'Friday and the reason should survive. The source stays unchanged until Apply, and generated output is not a guarantee of preserved meaning.',
       },
       {
         title: 'Condense a repetitive update',
-        goal: 'Test whether shorter output keeps the decision.',
-        setup: 'Choose “Make it shorter”.',
+        goal: 'See whether shorter output keeps the decision.',
+        setup:
+          'Choose Shorter, then Rewrite. Try editing the source or changing Adjust while generation is running.',
         fields: [
           {
-            label: 'Original text',
+            label: 'Your message',
             value:
               'After looking at all of the available options and talking through each one as a team, we have decided that we will use the browser Translator API for the prototype because it keeps short-lived text on the device.',
           },
         ],
-        observe: 'The choice and privacy reason should survive.',
+        observe:
+          'The choice and privacy reason should survive. A source or option change clears the old candidate and rejects late output. Changing options alone does not create a model.',
       },
       {
-        title: 'Expand a minimal statement',
-        goal: 'See what a longer rewrite adds beyond supplied facts.',
-        setup: 'Choose “Make it longer”.',
-        fields: [
-          {
-            label: 'Original text',
-            value: 'The model download may take a few minutes.',
-          },
-        ],
+        title: 'Apply, undo, or discard',
+        goal: 'Keep control of the message after generation.',
+        setup:
+          'Generate a suggestion and choose Discard. Generate again, choose Apply, then Undo. Apply again and manually edit the result.',
+        fields: [],
         observe:
-          'Separate useful elaboration from unsupported timing or technical claims.',
+          'Discard preserves the message and focuses Rewrite. Apply focuses the editor; Undo restores the exact prior message. Manual edits remove Undo so it cannot overwrite later work. Cancel and Escape preserve the source.',
       },
     ],
     sources: [
@@ -821,7 +822,7 @@ export const apiGuides: ApiGuide[] = [
         url: 'https://developer.chrome.com/docs/ai/rewriter-api',
       },
     ],
-    reviewedOn: '2026-07-24',
+    reviewedOn: '2026-11-15',
   },
   {
     id: 'proofreader',

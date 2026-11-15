@@ -49,7 +49,7 @@ const apiDemos: DemoDefinition[] = [
   },
   { id: 'prompt', label: 'Prompt', component: PromptDemo, presentation: 'practical' },
   { id: 'writer', label: 'Writer', component: WriterDemo, presentation: 'practical' },
-  { id: 'rewriter', label: 'Rewriter', component: RewriterDemo },
+  { id: 'rewriter', label: 'Rewriter', component: RewriterDemo, presentation: 'practical' },
   { id: 'proofreader', label: 'Proofreader', component: ProofreaderDemo },
 ]
 

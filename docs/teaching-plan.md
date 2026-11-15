@@ -104,6 +104,14 @@ The page labels Writer experimental; setup and lifecycle details stay in docs.
 
 Teach transformation of existing text separately from generation. Make length and tone changes visible, preserve the original input, and label the API's developer-trial status.
 
+The practical example edits a fictional project-group message. Choose More
+formal, More casual, Shorter, or Longer and request a separate candidate. Apply
+replaces the message and focuses the editor; Undo restores its exact previous
+value until manual editing begins. Changing the source or setting invalidates
+the candidate and cancels work. Availability checks match the selected immutable
+setting, and the shared reset lifecycle destroys unused sessions. Writer and
+Rewriter share their stateless suggestion panel, not their API orchestration.
+
 ### Lesson 7: Proofreader
 
 Teach an experimental API separately and label its status honestly. The UI must distinguish missing browser support from an input with no suggested changes.

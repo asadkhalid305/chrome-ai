@@ -1,11 +1,9 @@
 import { useRef, useState } from 'react'
 import { DemoFrame } from '../../components/demo-frame'
+import { DraftSuggestion } from '../../components/draft-suggestion'
+import { ExperimentalBadge } from '../../components/experimental-badge'
 import { useEscapeAction } from '../../components/use-escape-action'
-import {
-  primaryButtonClassNames,
-  softBoxClassNames,
-  type DemoAccent,
-} from '../../theme/accent'
+import { primaryButtonClassNames, type DemoAccent } from '../../theme/accent'
 import {
   cancelButtonClassNames,
   fieldLabelClassNames,
@@ -48,11 +46,7 @@ export function WriterDemo({ accent }: { accent: DemoAccent }) {
       title="Writer"
       description="Turn event details into an announcement you can make your own."
       busy={busy}
-      headerDetails={
-        <span className="mt-3 inline-block rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
-          Experimental
-        </span>
-      }
+      headerDetails={<ExperimentalBadge />}
     >
       <div className="mx-auto max-w-2xl">
         <header className="mb-5">
@@ -155,40 +149,21 @@ export function WriterDemo({ accent }: { accent: DemoAccent }) {
           </p>
         ) : null}
         {writer.suggestion ? (
-          <section
-            aria-label="Suggested announcement"
-            className={`mt-6 rounded-2xl border p-5 ${softBoxClassNames[accent]}`}
-          >
-            <h4 className="text-xs font-semibold text-slate-500">
-              AI suggestion
-            </h4>
-            <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-slate-700">
-              {writer.suggestion}
-            </p>
-            <div className="mt-4 flex justify-end gap-3">
-              <button
-                type="button"
-                className="rounded-xl px-3 py-2 text-sm text-slate-600 hover:bg-white"
-                onClick={() => {
-                  writer.clearSuggestion()
-                  generateRef.current?.focus()
-                }}
-              >
-                Discard
-              </button>
-              <button
-                type="button"
-                className={buttonClass}
-                onClick={() => {
-                  setDraft(writer.suggestion)
-                  writer.clearSuggestion()
-                  draftRef.current?.focus()
-                }}
-              >
-                Use draft
-              </button>
-            </div>
-          </section>
+          <DraftSuggestion
+            accent={accent}
+            label="Suggested announcement"
+            text={writer.suggestion}
+            applyLabel="Use draft"
+            onApply={() => {
+              setDraft(writer.suggestion)
+              writer.clearSuggestion()
+              draftRef.current?.focus()
+            }}
+            onDiscard={() => {
+              writer.clearSuggestion()
+              generateRef.current?.focus()
+            }}
+          />
         ) : null}
         <section
           className="mt-8 border-t border-slate-200 pt-6"

@@ -35,7 +35,7 @@ Status labels below are a reviewed snapshot, not permanent compatibility claims.
 | Prompt / `LanguageModel` | Web: stable from Chrome 148; extensions: stable from Chrome 138 | General model, multimodal input, sessions, and structured output | Ask questions grounded in a fictional product comparison |
 | Prompt sampling parameters | Origin-trial capability on the web | Explain experimental model controls without making output deterministic | Compare supported sampling settings |
 | Writer | Developer trial | Generate a new editable draft from an idea and context | Editable event announcements from supplied facts |
-| Rewriter | Developer trial | Transform existing text by tone or length | Rewrite a short message while preserving the original |
+| Rewriter | Developer trial | Transform existing text by tone or length | Review message tone/length suggestions with Apply and Undo |
 | Proofreader | Developer trial | Corrections as character ranges in the submitted text | Check editable text containing several error types |
 | WebMCP Declarative | Origin trial from Chrome 149 | Expose semantic HTML forms as tools for browser agents | Annotate a visible support-request form |
 | WebMCP Imperative | Origin trial from Chrome 149 | Register schema-driven JavaScript tools for browser agents | Register and execute a local state-management tool |
@@ -137,3 +137,17 @@ an empty context rather than sending an empty string. One session is reused and
 destroyed on cleanup. There is no automatic inference, streaming, publication,
 persistence, or remote fallback. Use draft explicitly transfers a suggestion
 into a user-owned editor; model instructions cannot guarantee factual accuracy.
+
+
+## Rewriter practical lesson (reviewed 2026-11-15)
+
+Rechecked the [official Rewriter guide](https://developer.chrome.com/docs/ai/rewriter-api).
+The guide labels the API experimental/developer trial and currently names
+`chrome://flags/#rewriter-api` for localhost. No browser configuration changes or
+trial registration are part of this implementation. Availability and creation
+share the selected immutable tone/length options plus plain-text and English
+input/context/output. A setting change resets the lifecycle, destroys the old
+session, and rechecks availability. `rewrite(input, { context, signal })` runs
+only after a user action. Apply/Undo are local editor operations; a fluent result
+can still lose meaning or facts. No streaming, sending, remote fallback, or
+persistence is introduced.

@@ -105,7 +105,12 @@ It does not render JSX or combine unrelated APIs. Split independent effects or l
 
 `useChromeAiSession` owns the lifecycle plumbing, not the lesson. It receives the adapter's `availability` and `create` functions and returns the capability and request state, the result of the last run, and `run`, `cancel`, and `discardSession`. It is generic over both the session and the result type, so a feature that returns `DetectionResult[]` and one that returns a string share it without either becoming the general case.
 
-It must not branch on which API it is serving. Per-feature needs enter through neutral options — `resetKey` for Translator, whose language pair selects a different model, and `keepPreviousResult` for Writer, whose draft is an editable textarea — or through a primitive the feature drives itself, as Rewriter does by calling `discardSession()` when the requested change no longer matches its session. If a change would require an `if` on a specific API inside this hook, the behavior belongs in the feature slice instead.
+It must not branch on which API it is serving. Per-feature needs enter through
+neutral options: `resetKey` for fixed configuration changes (Translator language
+pairs and Rewriter settings), and `keepPreviousResult` for showing a completed
+Prompt answer while a replacement runs. `discardSession()` remains available for
+an explicit discard within the same configuration. If a change would require an
+`if` on a specific API inside this hook, it belongs in the feature slice instead.
 
 ### Presentation component
 
@@ -322,3 +327,24 @@ announcement does not interfere with a separate suggestion. A new generation,
 error, cancellation, or late response never changes user-authored text.
 The existing plain-text theme fields and Escape handler are reused. This does
 not introduce a generic drafting controller ahead of the later Rewriter lesson.
+
+
+## Message rewriting and shared suggestion presentation
+
+Rewriter keeps the message, selected change, and one reversible Apply in its
+presentation. Changing the message or setting invalidates the separate candidate
+and aborts pending work before updating input. Apply replaces text only explicitly;
+Undo restores the exact previous message until manual editing clears that undo
+entry. Nothing is sent or persisted.
+
+`useRewriter(change)` passes the exact setting into availability/create and the
+shared reset key. Switching settings destroys the old immutable session and
+re-probes; creation remains lazy until Rewrite. The native rewrite call and its
+context stay in the hook. This replaces the old default-only probe and imperative
+session-discard sequence with the existing lifecycle boundary.
+
+Writer and Rewriter now compose `DraftSuggestion` and `ExperimentalBadge`.
+These components own only presentation. Each feature still owns its form,
+submission, native calls, candidate invalidation, replacement policy, and focus.
+The suggestion panel renders text and calls supplied actions; it has no AI state
+or configurable session logic.

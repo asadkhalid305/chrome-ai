@@ -433,3 +433,54 @@ overrides were reset; a desktop screenshot was saved outside the repository.
 Cold downloads, native button-cancel timing, unmount during native inference,
 other OSes, and screen readers were not independently tested live. Deterministic
 fixtures do not establish those live-browser behaviors.
+
+
+## 2026-11-15 — Rewriter message editor
+
+- URL: `http://127.0.0.1:5174/#playground/rewriter`.
+- Production Rewriter adapter, plain-text output and English input/context/output.
+  Runtime UA: Chrome/156.0.0.0, Macintosh / MacIntel; host macOS 27.2, build
+  26B123 (same local environment as the Writer checks).
+- Native availability for More formal and Shorter returned `available`. No
+  flags, trials, or extension settings were changed; existing configuration was
+  not audited. The page remains labeled Experimental.
+
+### Observed native behavior
+
+A formal rewrite of the initial brief project-group message retained the notes
+deadline, review date, 18:30 time, Room 3, and 12-seat limit. It appeared as a
+separate suggestion while the source remained unchanged. Apply transferred it
+into the editor and focused that field. Undo restored the exact original value,
+confirmed by comparing the original and restored textarea values. Switching the
+setting then selected Shorter. Escape canceled a native request without changing
+the message, and the next rewrite completed normally.
+
+For the earlier brief sample, the Shorter result grew from 272 to 294 characters.
+This is an observed model limitation, not evidence of guaranteed compression.
+The final bundled message adds natural verbosity so length changes have room to
+be useful. After reloading the completed code, its native Shorter result reduced
+474 characters to 362 and retained the key dates, time, location, seats, and the
+instruction not to resend notes already submitted. Tone/length settings still
+do not guarantee preserved meaning or a strict size limit.
+
+### Verification and limits
+
+Typecheck, all 205 tests, build, and diff checks pass. Three existing WebMCP CSS
+warnings remain. Tests cover all four option mappings, selected-setting probes,
+no initial or selection-triggered creation, exact source submission, separate
+suggestions, Apply/focus, exact Undo, manual edits disabling Undo, Discard/focus,
+cancellation by button/Escape/source/setting changes, completed candidate
+invalidation, lazy session reuse/replacement, late creation after reset, cleanup,
+error/empty-output retry, safe text rendering, and unsupported manual editing.
+Writer's existing behavior tests also pass through the shared presentation panel.
+
+Desktop, 375×900, and 768×1000 layouts were visually checked, including wrapping
+controls and the separate output panel. The final longer sample was rechecked
+at desktop width after reload. Viewport overrides were reset and a screenshot
+saved outside the repo. No message was sent, persisted, or published.
+
+More casual/Longer inference, native source-edit races, button-cancel timing,
+manual-edit Undo invalidation, cold downloads, unmount during native inference,
+other OSes, and screen readers were not independently exercised live. Relevant
+option/cancellation/cleanup paths are covered by deterministic tests. Native
+outcomes here do not imply broader compatibility or model-quality guarantees.
