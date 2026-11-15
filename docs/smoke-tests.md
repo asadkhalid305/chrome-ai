@@ -390,3 +390,46 @@ trailing newlines/spaces through image and streaming output, check their exact
 rendered text, and retain the existing split-chunk spacing assertion. Existing
 navigation and accessibility behavior tests pass. Three existing WebMCP CSS
 warnings remain. Screen readers and other OSes were not rerun for this layout fix.
+
+## 2026-11-15 — Writer event announcement editor
+
+- URL: `http://127.0.0.1:5174/#playground/writer`.
+- Production Writer adapter with casual/plain-text/medium options and English
+  input, context, and output. Runtime UA: Chrome/156.0.0.0, Macintosh / MacIntel.
+  Host OS: macOS 27.2, build 26B123 (same local environment as the Prompt checks).
+- Native availability with those options returned `available`. Existing flags
+  and trial configuration were not audited or changed. Writer stays labeled
+  Experimental; this is not a general support or release-status claim.
+
+### Native outcomes
+
+Manual text was entered in Your announcement before Draft announcement ran.
+The native suggestion included the fictional repair café, Saturday 21 November,
+2–4 PM, Community Hall / Room B, free entry, bicycle/hand-sewing scope, provided
+tools, and no registration. The existing manual text remained unchanged. Use
+draft explicitly transferred the suggestion into the editor and focused it;
+appending a personal sentence worked normally.
+
+Escape canceled a subsequent generation and retained the edited announcement.
+Another generation produced a suggestion; editing Details then cleared that
+suggestion while retaining the user's announcement. The same mounted Writer
+handled repeated requests. No content was published, persisted, or sent to an
+application backend. This observed draft is not a model accuracy evaluation.
+
+### Verification and limits
+
+Typecheck, all 187 tests, build, and diff checks pass. Three existing WebMCP CSS
+warnings remain. Tests cover matching availability/create options, no initial
+creation, exact task/context submission, required event fields, explicit Use
+draft and focus, editable output, manual edits during inference, Discard/focus,
+regeneration and session reuse, button/Escape/fact-change cancellation, completed
+suggestion invalidation, late/unmounted results, empty output, error/retry, safe
+text rendering, unsupported manual editing, and destruction. Existing shared
+session tests cover preparation joining and late-creation cleanup.
+
+Desktop, 375×900, and 768×1000 views were visually checked. Fields and controls
+remain usable, and the editor is readable at each width. Temporary viewport
+overrides were reset; a desktop screenshot was saved outside the repository.
+Cold downloads, native button-cancel timing, unmount during native inference,
+other OSes, and screen readers were not independently tested live. Deterministic
+fixtures do not establish those live-browser behaviors.

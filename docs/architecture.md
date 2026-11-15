@@ -309,3 +309,16 @@ The main scroll container is positioned relatively so absolutely positioned
 screen-reader-only labels/statuses are contained by it. Otherwise their static
 positions can contribute to outer-document overflow below the viewport-height
 shell, even though the visible content scrolls inside main.
+
+
+## Event announcement editor
+
+Writer receives a fixed document task plus context serialized from four event
+fields. `useWriter` owns only native generation state through the shared session
+lifecycle. The presentation owns the event facts and the user's announcement.
+A generated suggestion cannot replace the editor until Use draft is clicked.
+Editing facts clears the suggestion and aborts pending work; editing the final
+announcement does not interfere with a separate suggestion. A new generation,
+error, cancellation, or late response never changes user-authored text.
+The existing plain-text theme fields and Escape handler are reused. This does
+not introduce a generic drafting controller ahead of the later Rewriter lesson.

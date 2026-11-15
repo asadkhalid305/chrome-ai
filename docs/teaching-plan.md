@@ -91,6 +91,15 @@ and schema-constrained output remain follow-up lessons.
 
 Teach generated drafts, expected input and output languages, context, tone, format, and length as an experimental lesson. Keep generated text editable and require an explicit user action before replacing input.
 
+The practical example drafts an announcement for a fictional community event.
+Name, time, and place are required; details are optional. Draft announcement
+prepares the model after a user action and supplies the event fields as context.
+The generated suggestion remains separate until Use draft explicitly replaces
+the editable announcement and focuses it. Manual editing remains available
+while inference runs and when Writer is unavailable. Changing event facts aborts
+pending work and invalidates suggestions while preserving the user's editor.
+The page labels Writer experimental; setup and lifecycle details stay in docs.
+
 ### Lesson 6: Rewriter
 
 Teach transformation of existing text separately from generation. Make length and tone changes visible, preserve the original input, and label the API's developer-trial status.

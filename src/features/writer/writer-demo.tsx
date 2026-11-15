@@ -1,8 +1,6 @@
-import { useState } from 'react'
-
-import { writerFlags } from '../../components/api-availability'
-import { CapabilityStatus } from '../../components/capability-status'
-import { DemoSection } from '../../components/demo-section'
+import { useRef, useState } from 'react'
+import { DemoFrame } from '../../components/demo-frame'
+import { useEscapeAction } from '../../components/use-escape-action'
 import {
   primaryButtonClassNames,
   softBoxClassNames,
@@ -14,111 +12,200 @@ import {
   primaryButtonShellClassNames,
   textFieldClassNames,
 } from '../../theme/field-styles'
+import {
+  announcementTask,
+  eventContext,
+  sampleEvent,
+  type EventDetails,
+} from './event-announcement'
 import { useWriter } from './use-writer'
 
-// The idea says what document to produce; the context supplies the facts it may
-// use. Several of these facts are specific enough to check, and the last line is
-// deliberately open so the learner can see whether the draft invents a date.
-const sampleIdea =
-  'Announce an internal pilot of the on-device draft assistant and ask the design and support teams to join it.'
-const sampleContext = `The pilot runs from 3 to 14 August. It needs Chrome 141 or newer on a laptop; there is no mobile version yet. Drafts are generated on the device, so nothing is sent to a server. Each team gets two 30-minute slots, booked in the shared calendar. Feedback goes in the #draft-pilot channel by 15 August. Pricing and the public launch date are still undecided.`
-
 export function WriterDemo({ accent }: { accent: DemoAccent }) {
-  const [idea, setIdea] = useState(sampleIdea)
-  const [context, setContext] = useState(sampleContext)
+  const [event, setEvent] = useState<EventDetails>(() => ({ ...sampleEvent }))
+  const [draft, setDraft] = useState('')
+  const draftRef = useRef<HTMLTextAreaElement>(null)
+  const generateRef = useRef<HTMLButtonElement>(null)
   const writer = useWriter()
-  const canRun =
-    writer.request !== 'running' &&
-    (writer.capability === 'ready' ||
-      writer.capability === 'downloadable' ||
-      writer.capability === 'downloading')
+  const busy = writer.request === 'running'
+  const canGenerate =
+    writer.capability !== 'checking' && writer.capability !== 'unavailable'
+  const hasDetails = Boolean(
+    event.name.trim() && event.when.trim() && event.where.trim(),
+  )
+  const buttonClass = `${primaryButtonClassNames[accent]} ${primaryButtonShellClassNames}`
+  useEscapeAction(busy, writer.cancel)
+
+  function changeDetail(field: keyof EventDetails, value: string) {
+    // A suggestion belongs to the exact facts used for its request. The user's
+    // editable announcement remains theirs, even if those facts change later.
+    writer.clearSuggestion()
+    setEvent((current) => ({ ...current, [field]: value }))
+  }
 
   return (
-    <DemoSection
+    <DemoFrame
       accent={accent}
-      eyebrow="API 5"
       title="Writer"
-      description="Create a new, editable English draft from one focused idea and optional context."
-      availability={{
-        status: 'developer-trial',
-        summary: 'Developer trial in Chrome 137–148.',
-        flags: writerFlags,
-      }}
-      codePath="writer-api.ts → use-writer.ts → writer-demo.tsx"
-      lifecycleNote="The hook reuses one writer with fixed demo options, aborts unwanted work, and destroys the session when this demo unmounts."
+      description="Turn event details into an announcement you can make your own."
+      busy={busy}
+      headerDetails={
+        <span className="mt-3 inline-block rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
+          Experimental
+        </span>
+      }
     >
-      <CapabilityStatus
-        capability={writer.capability}
-        downloadProgress={writer.downloadProgress}
-      />
-
-      <form
-        className="mt-5 grid gap-4"
-        onSubmit={(event) => {
-          event.preventDefault()
-          void writer.write(idea, context)
-        }}
-      >
-        <label className={fieldLabelClassNames}>
-          Writing idea
-          <textarea
-            className={`${textFieldClassNames} min-h-28`}
-            value={idea}
-            onChange={(event) => setIdea(event.target.value)}
-          />
-        </label>
-        <label className={fieldLabelClassNames}>
-          Optional context
-          <textarea
-            className={`${textFieldClassNames} min-h-32`}
-            value={context}
-            onChange={(event) => setContext(event.target.value)}
-          />
-        </label>
-        <div className="flex flex-wrap gap-3">
-          <button
-            className={`${primaryButtonClassNames[accent]} ${primaryButtonShellClassNames}`}
-            disabled={!canRun || !idea.trim()}
-            type="submit"
-          >
-            {writer.capability === 'downloadable' ||
-            writer.capability === 'downloading'
-              ? 'Download model and write'
-              : 'Create draft'}
-          </button>
-          {writer.request === 'running' ? (
+      <div className="mx-auto max-w-2xl">
+        <header className="mb-5">
+          <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">
+            Community noticeboard · Sample event
+          </p>
+          <h3 className="mt-2 text-xl font-bold text-slate-950">
+            An invitation worth sharing
+          </h3>
+        </header>
+        <form
+          className="grid gap-4"
+          onSubmit={(formEvent) => {
+            formEvent.preventDefault()
+            if (hasDetails && canGenerate && !busy)
+              void writer.write(announcementTask, eventContext(event))
+          }}
+        >
+          <label className={fieldLabelClassNames}>
+            Event name
+            <input
+              className={textFieldClassNames}
+              value={event.name}
+              required
+              maxLength={150}
+              onChange={(e) => changeDetail('name', e.target.value)}
+            />
+          </label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className={fieldLabelClassNames}>
+              When
+              <input
+                className={textFieldClassNames}
+                value={event.when}
+                required
+                maxLength={200}
+                onChange={(e) => changeDetail('when', e.target.value)}
+              />
+            </label>
+            <label className={fieldLabelClassNames}>
+              Where
+              <input
+                className={textFieldClassNames}
+                value={event.where}
+                required
+                maxLength={200}
+                onChange={(e) => changeDetail('where', e.target.value)}
+              />
+            </label>
+          </div>
+          <label className={fieldLabelClassNames}>
+            Details
+            <textarea
+              className={`${textFieldClassNames} min-h-28`}
+              value={event.details}
+              maxLength={2000}
+              onChange={(e) => changeDetail('details', e.target.value)}
+            />
+          </label>
+          <div className="flex justify-end gap-3">
+            {busy ? (
+              <button
+                type="button"
+                className={cancelButtonClassNames}
+                onClick={writer.cancel}
+              >
+                Cancel
+              </button>
+            ) : null}
             <button
-              className={cancelButtonClassNames}
-              type="button"
-              onClick={writer.cancel}
+              ref={generateRef}
+              type="submit"
+              className={buttonClass}
+              disabled={!hasDetails || !canGenerate || busy}
             >
-              Cancel
+              Draft announcement
             </button>
-          ) : null}
-        </div>
-      </form>
-
-      <div className={`mt-5 rounded-2xl border p-4 ${softBoxClassNames[accent]}`}>
-        <label className={fieldLabelClassNames}>
-          Editable generated draft
-          <textarea
-            className={`${textFieldClassNames} min-h-40 bg-white`}
-            placeholder={
-              writer.request === 'running'
-                ? 'Writing on your device…'
-                : 'Your generated draft will appear here.'
-            }
-            value={writer.draft}
-            onChange={(event) => writer.setDraft(event.target.value)}
-          />
-        </label>
-        {writer.request === 'canceled' ? (
-          <p className="mt-2 text-sm text-slate-600">Request canceled.</p>
+          </div>
+        </form>
+        <span role="status" className="sr-only">
+          {busy
+            ? 'Drafting announcement…'
+            : writer.request === 'canceled'
+              ? 'Drafting canceled.'
+              : writer.suggestion
+                ? 'Suggested draft ready.'
+                : draft
+                  ? 'Announcement ready.'
+                  : 'Editor ready.'}
+        </span>
+        {writer.error ? (
+          <p role="alert" className="mt-4 text-sm text-brand-red">
+            {writer.error}
+          </p>
         ) : null}
-        {writer.request === 'error' ? (
-          <p className="text-brand-red mt-2 text-sm">{writer.error}</p>
+        {writer.capability === 'unavailable' ? (
+          <p className="mt-4 text-sm text-slate-500">
+            AI drafting is unavailable in this browser. You can still write your
+            announcement below.
+          </p>
         ) : null}
+        {writer.suggestion ? (
+          <section
+            aria-label="Suggested announcement"
+            className={`mt-6 rounded-2xl border p-5 ${softBoxClassNames[accent]}`}
+          >
+            <h4 className="text-xs font-semibold text-slate-500">
+              AI suggestion
+            </h4>
+            <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-slate-700">
+              {writer.suggestion}
+            </p>
+            <div className="mt-4 flex justify-end gap-3">
+              <button
+                type="button"
+                className="rounded-xl px-3 py-2 text-sm text-slate-600 hover:bg-white"
+                onClick={() => {
+                  writer.clearSuggestion()
+                  generateRef.current?.focus()
+                }}
+              >
+                Discard
+              </button>
+              <button
+                type="button"
+                className={buttonClass}
+                onClick={() => {
+                  setDraft(writer.suggestion)
+                  writer.clearSuggestion()
+                  draftRef.current?.focus()
+                }}
+              >
+                Use draft
+              </button>
+            </div>
+          </section>
+        ) : null}
+        <section
+          className="mt-8 border-t border-slate-200 pt-6"
+          aria-label="Announcement editor"
+        >
+          <label className={fieldLabelClassNames}>
+            Your announcement
+            <textarea
+              ref={draftRef}
+              className={`${textFieldClassNames} min-h-56 bg-white`}
+              placeholder="Write your announcement, or use a suggested draft."
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+            />
+          </label>
+        </section>
       </div>
-    </DemoSection>
+    </DemoFrame>
   )
 }

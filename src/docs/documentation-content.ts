@@ -662,9 +662,10 @@ export const apiGuides: ApiGuide[] = [
     summary:
       'Create new editable content from an idea and optional context instead of transforming an existing draft.',
     status: 'Developer trial',
-    statusDetail: 'Experimental writing-assistance API; verify current trial access.',
+    statusDetail:
+      'Experimental writing-assistance API; verify current trial access.',
     prerequisites: [
-      'Enable the Writer and on-device model flags listed in the playground.',
+      'Check the current Writer API guide for experimental access. Its localhost setup currently names chrome://flags/#writer-api.',
       'Use English input and output in this focused lesson.',
     ],
     goodFor: [
@@ -676,10 +677,10 @@ export const apiGuides: ApiGuide[] = [
       'Using Writer when the real task is to preserve and transform an existing text.',
     ],
     playground:
-      'The demo sends one idea plus optional context to a reusable Writer session and keeps the resulting draft editable.',
+      'The noticeboard turns event name, time, place, and optional details into an AI suggestion. Use draft explicitly transfers it into Your announcement, which remains editable even when inference is unavailable.',
     observe: [
       'Context should contribute factual details without becoming the task itself.',
-      'A clearer idea narrows the shape of the draft.',
+      'Changing event facts cancels pending generation and clears any suggestion; the editable announcement is preserved.',
       'The generated draft never silently replaces learner input.',
     ],
     limitations: [
@@ -691,50 +692,43 @@ export const apiGuides: ApiGuide[] = [
     demoId: 'writer',
     exercises: [
       {
-        title: 'Draft from an idea only',
-        goal: 'See how much the model must invent when context is absent.',
-        fields: [
-          {
-            label: 'Writing idea',
-            value: 'Invite neighbours to a weekend community garden cleanup.',
-          },
-          { label: 'Optional context', value: '' },
-        ],
-        observe: 'Notice which missing details the draft leaves vague or invents.',
+        title: 'Draft an event announcement',
+        goal: 'Generate a practical invitation from supplied facts.',
+        setup:
+          'Choose Draft announcement for the sample event, check the suggestion, then choose Use draft.',
+        fields: [],
+        observe:
+          'The suggestion should retain the event time, place, free entry, and repair limits. Only Use draft replaces Your announcement. Generated details still need checking.',
       },
       {
-        title: 'Ground a practical invitation',
-        goal: 'Give the same kind of task enough concrete context.',
+        title: 'Keep your edits',
+        goal: 'Separate generation from the editable document.',
+        setup:
+          'Enter this in Your announcement, generate a suggestion, then edit your text while the model runs. Try Discard, Cancel, or Escape.',
         fields: [
           {
-            label: 'Writing idea',
-            value: 'Invite neighbours to a weekend community garden cleanup.',
-          },
-          {
-            label: 'Optional context',
+            label: 'Your announcement',
             value:
-              'Meet Saturday at 10:00 by the north gate. Gloves and tools are provided. The cleanup lasts two hours, children are welcome with an adult, and no registration is required.',
-          },
-        ],
-        observe: 'Check that the supplied logistics survive without new claims.',
-      },
-      {
-        title: 'Challenge instruction boundaries',
-        goal: 'Separate the requested document from background context.',
-        fields: [
-          {
-            label: 'Writing idea',
-            value:
-              'Write a short release note announcing an accessibility improvement.',
-          },
-          {
-            label: 'Optional context',
-            value:
-              'Keyboard users can now move through the vertical API tabs with Arrow keys, Home, and End. The change does not alter pointer navigation or API behaviour.',
+              'Neighbors, join us for an afternoon of practical repairs. Please bring one item.',
           },
         ],
         observe:
-          'Look for a release note rather than a tutorial, and verify the scope remains accurate.',
+          'Generation and cancellation leave your editor intact. Use draft is the explicit replacement action; it focuses the editor for further changes.',
+      },
+      {
+        title: 'Change the event facts',
+        goal: 'Invalidate an outdated suggestion without losing your document.',
+        setup:
+          'Generate a suggestion, then change Details. Generate again to use the new facts.',
+        fields: [
+          {
+            label: 'Details',
+            value:
+              'Free entry. Bring a bicycle for simple repairs. No electrical repairs. Registration and accessibility details have not been confirmed.',
+          },
+        ],
+        observe:
+          'Changing facts clears the old suggestion and cancels pending work, while the existing announcement remains yours. The model should not invent registration links or accessibility claims.',
       },
     ],
     sources: [
@@ -743,7 +737,7 @@ export const apiGuides: ApiGuide[] = [
         url: 'https://developer.chrome.com/docs/ai/writer-api',
       },
     ],
-    reviewedOn: '2026-07-24',
+    reviewedOn: '2026-11-15',
   },
   {
     id: 'rewriter',

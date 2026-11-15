@@ -10,11 +10,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { WriterDemo } from './writer-demo'
-import {
-  writerApi,
-  type WriterAdapter,
-  type WriterSession,
-} from './writer-api'
+import { writerApi, type WriterAdapter, type WriterSession } from './writer-api'
 import { useWriter } from './use-writer'
 
 afterEach(() => {
@@ -60,20 +56,21 @@ describe('Writer demo', () => {
     })
     const user = userEvent.setup()
     render(<WriterDemo accent="yellow" />)
-    const idea = screen.getByRole('textbox', { name: 'Writing idea' })
+    const idea = screen.getByRole('textbox', { name: 'Event name' })
     const seededIdea = (idea as HTMLTextAreaElement).value
 
-    await user.click(await screen.findByRole('button', { name: 'Create draft' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Draft announcement' }),
+    )
 
     expect(idea).toHaveValue(seededIdea)
+    await user.click(await screen.findByRole('button', { name: 'Use draft' }))
     const draft = await screen.findByRole('textbox', {
-      name: 'Editable generated draft',
+      name: 'Your announcement',
     })
     expect(draft).toHaveValue('Join our friendly study session.')
     await user.type(draft, ' Please RSVP.')
-    expect(draft).toHaveValue(
-      'Join our friendly study session. Please RSVP.',
-    )
+    expect(draft).toHaveValue('Join our friendly study session. Please RSVP.')
   })
 
   it('lets the user join an in-progress model download', async () => {
@@ -88,13 +85,13 @@ describe('Writer demo', () => {
     render(<WriterDemo accent="yellow" />)
 
     const action = await screen.findByRole('button', {
-      name: 'Download model and write',
+      name: 'Draft announcement',
     })
     expect(action).toBeEnabled()
     await user.click(action)
 
     expect(
-      await screen.findByDisplayValue('Draft created after preparation.'),
+      await screen.findByText('Draft created after preparation.'),
     ).toBeVisible()
   })
 

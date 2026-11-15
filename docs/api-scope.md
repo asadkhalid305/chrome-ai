@@ -34,7 +34,7 @@ Status labels below are a reviewed snapshot, not permanent compatibility claims.
 | Summarizer | Stable from Chrome 138 | Task options, longer input, and model preparation | Catch up on a local discussion while preserving the source replies |
 | Prompt / `LanguageModel` | Web: stable from Chrome 148; extensions: stable from Chrome 138 | General model, multimodal input, sessions, and structured output | Ask questions grounded in a fictional product comparison |
 | Prompt sampling parameters | Origin-trial capability on the web | Explain experimental model controls without making output deterministic | Compare supported sampling settings |
-| Writer | Developer trial | Generate a new editable draft from an idea and context | Draft an announcement from supplied facts |
+| Writer | Developer trial | Generate a new editable draft from an idea and context | Editable event announcements from supplied facts |
 | Rewriter | Developer trial | Transform existing text by tone or length | Rewrite a short message while preserving the original |
 | Proofreader | Developer trial | Corrections as character ranges in the submitted text | Check editable text containing several error types |
 | WebMCP Declarative | Origin trial from Chrome 149 | Expose semantic HTML forms as tools for browser agents | Annotate a visible support-request form |
@@ -123,3 +123,17 @@ Streaming appends returned text chunks; Stop passes abort through to the native
 operation, and partial results are explicitly incomplete. This extends Prompt
 only, with no additional modality/trial changes for other APIs. Native capability
 checks remain authoritative; text availability does not imply image availability.
+
+
+## Writer practical lesson (reviewed 2026-11-15)
+
+Checked the [official Writer guide](https://developer.chrome.com/docs/ai/writer-api).
+Writer remains experimental/developer trial in the guide; runtime availability
+is authoritative. The localhost guidance currently names `chrome://flags/#writer-api`.
+No flags or trial registration are changed by this implementation. Availability
+and creation share casual/plain-text/medium and English input/context/output
+options. `write(task, { context, signal })` receives supplied event facts, omitting
+an empty context rather than sending an empty string. One session is reused and
+destroyed on cleanup. There is no automatic inference, streaming, publication,
+persistence, or remote fallback. Use draft explicitly transfers a suggestion
+into a user-owned editor; model instructions cannot guarantee factual accuracy.
