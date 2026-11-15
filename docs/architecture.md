@@ -348,3 +348,28 @@ These components own only presentation. Each feature still owns its form,
 submission, native calls, candidate invalidation, replacement policy, and focus.
 The suggestion panel renders text and calls supplied actions; it has no AI state
 or configurable session logic.
+
+
+## Inline review proofreading
+
+Proofreader owns one local review and renders it in one surface: a textarea
+while editing, then the exact submitted string with React-rendered underlines
+after Check writing. Edit review clears the snapshot and returns focus to the
+unchanged source. No corrected alternative, Apply, accept/dismiss correction,
+or automatic replacement exists in this example.
+
+`useProofreader` keeps native results paired with their source. Its clear action
+aborts pending work and removes annotations before editing. The pure range
+helper validates UTF-16 boundaries, rejects invalid/split-surrogate offsets,
+sorts a copy, and groups overlaps without duplicating source text. Empty ranges
+use small insertion markers; deletion suggestions leave the source visible.
+Invalid ranges are reported rather than underlining an unrelated phrase.
+
+The local annotation controller opens a correction box on hover, keyboard focus,
+or tap. A short leave delay permits moving the pointer into the box; Escape or
+an outside click closes it. Timers and document listeners are cleaned up when
+annotations unmount. The box contains only text returned by the native API.
+Native manual popovers put it in the top layer, and CSS anchor positioning tracks
+the active underline with viewport flip fallbacks. The small feature CSS file
+contains only those browser positioning rules; Tailwind provides all styling.
+JSDOM tests model popover visibility, while positioning requires real Chrome.

@@ -36,11 +36,11 @@ Status labels below are a reviewed snapshot, not permanent compatibility claims.
 | Prompt sampling parameters | Origin-trial capability on the web | Explain experimental model controls without making output deterministic | Compare supported sampling settings |
 | Writer | Developer trial | Generate a new editable draft from an idea and context | Editable event announcements from supplied facts |
 | Rewriter | Developer trial | Transform existing text by tone or length | Review message tone/length suggestions with Apply and Undo |
-| Proofreader | Developer trial | Corrections as character ranges in the submitted text | Check editable text containing several error types |
+| Proofreader | Developer trial | Corrections as character ranges in the submitted text | Inspect underlined suggestions in a local café review |
 | WebMCP Declarative | Origin trial from Chrome 149 | Expose semantic HTML forms as tools for browser agents | Annotate a visible support-request form |
 | WebMCP Imperative | Origin trial from Chrome 149 | Register schema-driven JavaScript tools for browser agents | Register and execute a local state-management tool |
 
-Chrome's Proofreader implementation returns correction ranges and replacements only. The official API page records the explainer's `includeCorrectionTypes` and `includeCorrectionExplanation` options as unsupported, so a correction carries no category or explanation today (checked 2026-07-28). The lesson says so in the output panel rather than printing empty fields.
+Chrome's Proofreader implementation returns correction ranges and replacements only. The official API page records the explainer's `includeCorrectionTypes` and `includeCorrectionExplanation` options as unsupported, so a correction carries no category or explanation today (checked 2026-07-28). The documentation records this limitation; the hover box shows the returned replacement without inventing an explanation.
 
 WebMCP is part of the wider Chrome AI and agentic-web curriculum, but it is not a built-in model API. Keep its adapters, security guidance, and lessons separate from `Translator`, `LanguageModel`, and the other on-device inference APIs.
 
@@ -151,3 +151,16 @@ session, and rechecks availability. `rewrite(input, { context, signal })` runs
 only after a user action. Apply/Undo are local editor operations; a fluent result
 can still lose meaning or facts. No streaming, sending, remote fallback, or
 persistence is introduced.
+
+
+## Proofreader practical lesson (reviewed 2026-11-15)
+
+Rechecked the [official Proofreader guide](https://developer.chrome.com/docs/ai/proofreader-api).
+The API remains experimental/developer trial in the guide; localhost setup
+currently names `chrome://flags/#proofreader-api`. Browser configuration and
+trial registration are outside this implementation. Availability/create retain
+English expected input and native monitoring. `proofread(input, { signal })`
+returns correction ranges in the submitted input; the example does not use
+`correctedInput` to replace or preview a rewritten review. The guide still marks
+correction types/explanations as unsupported. Underlines and hover boxes are
+inspection only, with no model, network, or persistent-storage fallback.

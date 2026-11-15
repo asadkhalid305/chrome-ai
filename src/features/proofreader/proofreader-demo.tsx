@@ -1,9 +1,7 @@
-import { useState } from 'react'
-
-import { proofreaderFlags } from '../../components/api-availability'
-import { CapabilityStatus } from '../../components/capability-status'
-import { DemoSection } from '../../components/demo-section'
-import { OutputPanel } from '../../components/output-panel'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { DemoFrame } from '../../components/demo-frame'
+import { ExperimentalBadge } from '../../components/experimental-badge'
+import { useEscapeAction } from '../../components/use-escape-action'
 import { primaryButtonClassNames, type DemoAccent } from '../../theme/accent'
 import {
   cancelButtonClassNames,
@@ -11,146 +9,159 @@ import {
   primaryButtonShellClassNames,
   textFieldClassNames,
 } from '../../theme/field-styles'
-import { CorrectionCard } from './correction-card'
+import { AnnotatedReview } from './annotated-review'
+import { correctionGroups } from './correction-ranges'
 import { useProofreader } from './use-proofreader'
 
-// Each mistake is a short, self-contained span: a lowercase "i", a misspelling,
-// a wrong article, an uncapitalised acronym, a plural verb, and a homophone.
-// Overlapping errors make the API return one confusing multi-word range, so this
-// text keeps them apart and the returned offsets stay easy to follow.
-const sampleText = `Yesterday i recieved a email about the new browser api. We was suprised that the model only download once, and we didnt notice any delay on there second run.`
+export const sampleReview = `I visited Linden Café with a friend on Saturday afternoon. The staff was really friendly and we recieved our drinks quickly. I ordered a cappuccino and a slice of apple cake, which were both delicious. The table near the window were a little small, but the room felt cosy and relaxed. I would definately come back, especially if they add a few more vegetarian sandwich options.
+
+One small thing: the menu didnt list all the allergens clearly. Overall, it was a lovely place to spend an hour, and I would recomend it to friends.`
 
 export function ProofreaderDemo({ accent }: { accent: DemoAccent }) {
-  const [input, setInput] = useState(sampleText)
+  const [input, setInput] = useState(sampleReview)
   const proofreader = useProofreader()
-  const canRun =
-    proofreader.request !== 'running' &&
-    (proofreader.capability === 'ready' ||
-      proofreader.capability === 'downloadable' ||
-      proofreader.capability === 'downloading')
-  const completedResult = proofreader.completedProofread?.result
-  const completedInput = proofreader.completedProofread?.input ?? ''
+  const inputRef = useRef<HTMLTextAreaElement>(null)
+  const reviewRef = useRef<HTMLDivElement>(null)
+  const returnToEditor = useRef(false)
+  const busy = proofreader.request === 'running'
+  const completed =
+    proofreader.completedProofread?.input === input
+      ? proofreader.completedProofread
+      : null
+  const marked = completed
+    ? correctionGroups(input, completed.result.corrections)
+    : null
+  const count =
+    marked?.groups.reduce((sum, group) => sum + group.corrections.length, 0) ??
+    0
+  const canCheck =
+    proofreader.capability !== 'checking' &&
+    proofreader.capability !== 'unavailable'
+  useEscapeAction(busy, proofreader.cancel)
+  useLayoutEffect(() => {
+    if (completed) reviewRef.current?.focus()
+    else if (returnToEditor.current) {
+      returnToEditor.current = false
+      inputRef.current?.focus()
+    }
+  }, [completed])
 
   return (
-    <DemoSection
+    <DemoFrame
       accent={accent}
-      eyebrow="API 7"
       title="Proofreader"
-      description="See where Chrome would fix English grammar, spelling, and punctuation. Each correction is a character range in the text you submitted, so nothing is rewritten behind your back."
-      availability={{
-        status: 'developer-trial',
-        summary: 'Developer trial in Chrome 141–145.',
-        flags: proofreaderFlags,
-      }}
-      codePath="proofreader-api.ts → use-proofreader.ts → proofreader-demo.tsx"
-      lifecycleNote="The hook owns one proofreader, aborts the active request, and destroys the session when the demo unmounts."
+      description="Give your review a final check."
+      busy={busy}
+      headerDetails={<ExperimentalBadge />}
     >
-      <CapabilityStatus
-        capability={proofreader.capability}
-        downloadProgress={proofreader.downloadProgress}
-      />
-
-      <form
-        className="mt-5 grid gap-4"
-        onSubmit={(event) => {
-          event.preventDefault()
-          void proofreader.proofread(input)
-        }}
-      >
-        <label className={fieldLabelClassNames}>
-          Original text
-          <textarea
-            className={`${textFieldClassNames} min-h-32`}
-            value={input}
-            onChange={(event) => setInput(event.target.value)}
-          />
-        </label>
-        <div className="flex flex-wrap gap-3">
-          <button
-            className={`${primaryButtonClassNames[accent]} ${primaryButtonShellClassNames}`}
-            disabled={!canRun || !input.trim()}
-            type="submit"
-          >
-            {proofreader.capability === 'downloadable' ||
-            proofreader.capability === 'downloading'
-              ? 'Download model and proofread'
-              : 'Inspect corrections'}
-          </button>
-          {proofreader.request === 'running' ? (
-            <button
-              className={cancelButtonClassNames}
-              type="button"
-              onClick={proofreader.cancel}
-            >
-              Cancel
-            </button>
-          ) : null}
-        </div>
-      </form>
-
-      <div className="mt-5">
-        <OutputPanel accent={accent}>
-          {proofreader.request === 'idle' ? (
-            <p className="text-slate-400">
-              Suggested corrections will appear here.
-            </p>
-          ) : null}
-          {proofreader.request === 'running' ? (
-            <p>Proofreading on your device…</p>
-          ) : null}
-          {proofreader.request === 'canceled' ? <p>Request canceled.</p> : null}
-          {proofreader.request === 'error' ? (
-            <p className="text-brand-red">{proofreader.error}</p>
-          ) : null}
-          {proofreader.request === 'success' &&
-          completedResult?.corrections.length === 0 ? (
-            <p>No corrections were suggested. The API ran successfully.</p>
-          ) : null}
-          {proofreader.request === 'success' &&
-          completedResult &&
-          completedResult.corrections.length > 0 ? (
-            <div className="grid gap-5">
-              <div>
-                <h3 className="text-sm font-bold text-white">
-                  Corrected alternative
-                </h3>
-                <p className="mt-1 whitespace-pre-wrap">
-                  {completedResult.correctedInput}
-                </p>
+      <div className="mx-auto max-w-2xl">
+        <header className="mb-5">
+          <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">
+            Neighborhood cafés · Sample review
+          </p>
+          <h3 className="mt-2 text-xl font-bold text-slate-950">
+            How was your visit?
+          </h3>
+        </header>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (canCheck && !busy && input.trim())
+              void proofreader.proofread(input)
+          }}
+        >
+          {completed && marked ? (
+            <>
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <h4 className="text-sm font-semibold text-slate-800">
+                  Your review
+                </h4>
+                <button
+                  type="button"
+                  className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100"
+                  onClick={() => {
+                    returnToEditor.current = true
+                    proofreader.clear()
+                  }}
+                >
+                  Edit review
+                </button>
               </div>
-              <div>
-                <h3 className="text-sm font-bold text-white">
-                  {completedResult.corrections.length} correction
-                  {completedResult.corrections.length === 1 ? '' : 's'}, each a
-                  range in the text you submitted
-                </h3>
-                <ol className="mt-2 grid gap-3">
-                  {completedResult.corrections.map((correction, index) => (
-                    <CorrectionCard
-                      correction={correction}
-                      input={completedInput}
-                      key={`${correction.startIndex}-${correction.endIndex}-${index}`}
-                    />
-                  ))}
-                </ol>
+              <div
+                ref={reviewRef}
+                tabIndex={-1}
+                aria-label="Checked review"
+                className="min-h-64 rounded-xl border border-slate-300 bg-white p-4"
+              >
+                <AnnotatedReview input={input} groups={marked.groups} />
               </div>
-              {completedResult.corrections.every(
-                (correction) => !correction.types?.length,
-              ) ? (
-                <p className="text-sm text-slate-400">
-                  No categories or explanations came back. Chrome's current
-                  developer-trial implementation returns positions and
-                  replacements only: the specified{' '}
-                  <code>includeCorrectionTypes</code> and{' '}
-                  <code>includeCorrectionExplanations</code> options are not
-                  implemented yet, so this list shows everything the browser
-                  actually sent.
-                </p>
+            </>
+          ) : (
+            <label className={fieldLabelClassNames}>
+              Your review
+              <textarea
+                ref={inputRef}
+                className={`${textFieldClassNames} min-h-72 w-full leading-8`}
+                maxLength={5000}
+                value={input}
+                onChange={(event) => {
+                  proofreader.clear()
+                  setInput(event.target.value)
+                }}
+              />
+            </label>
+          )}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <span role="status" className="text-xs text-slate-500">
+              {completed
+                ? count
+                  ? `${count} suggestion${count === 1 ? '' : 's'}`
+                  : marked?.skipped
+                    ? 'Some suggestions could not be displayed.'
+                    : 'No suggestions found.'
+                : busy
+                  ? 'Checking writing…'
+                  : proofreader.request === 'canceled'
+                    ? 'Check canceled.'
+                    : ''}
+            </span>
+            <div className="flex gap-3">
+              {busy ? (
+                <button
+                  type="button"
+                  className={cancelButtonClassNames}
+                  onClick={proofreader.cancel}
+                >
+                  Cancel
+                </button>
               ) : null}
+              <button
+                type="submit"
+                className={`${primaryButtonClassNames[accent]} ${primaryButtonShellClassNames}`}
+                disabled={busy || !canCheck || !input.trim()}
+              >
+                Check writing
+              </button>
             </div>
-          ) : null}
-        </OutputPanel>
+          </div>
+        </form>
+        {marked?.skipped && count ? (
+          <p className="mt-3 text-xs text-slate-500">
+            Some suggestions could not be displayed.
+          </p>
+        ) : null}
+        {proofreader.error ? (
+          <p role="alert" className="mt-4 text-sm text-brand-red">
+            {proofreader.error}
+          </p>
+        ) : null}
+        {proofreader.capability === 'unavailable' ? (
+          <p className="mt-4 text-sm text-slate-500">
+            AI proofreading is unavailable in this browser. You can still edit
+            your review.
+          </p>
+        ) : null}
       </div>
-    </DemoSection>
+    </DemoFrame>
   )
 }

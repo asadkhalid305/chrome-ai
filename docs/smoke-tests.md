@@ -484,3 +484,55 @@ manual-edit Undo invalidation, cold downloads, unmount during native inference,
 other OSes, and screen readers were not independently exercised live. Relevant
 option/cancellation/cleanup paths are covered by deterministic tests. Native
 outcomes here do not imply broader compatibility or model-quality guarantees.
+
+## 2026-11-15 — Proofreader inline café review
+
+- URL: `http://127.0.0.1:5174/#playground/proofreader`.
+- Production Proofreader adapter with English expected input. Runtime UA:
+  Chrome/156.0.0.0, Macintosh / MacIntel. Host OS: macOS 27.2, build 26B123.
+- Native availability returned `available`. Native popovers and CSS position-area
+  support were present. Existing flags/trials were not audited or changed.
+  The page remains labeled Experimental.
+
+### Native outcomes
+
+Check writing returned seven suggestions for the fictional café review. The
+rendered source retained its spelling and punctuation, including every mistake;
+there was no corrected alternative or Apply/Fix action. The returned suggestions
+included received, definitely, didn't, recommend, and agreement/variant changes.
+Suggestions such as cosy/cozy reflect the native model's preferences and are not
+proof that every marked phrase is objectively incorrect.
+
+Moving the mouse onto recieved opened the replacement box with received.
+Moving into that box kept it visible. Tab moved focus onto the first suggestion
+and showed its replacement; Escape dismissed the box. Clicking/tapping didnt
+and recomend also opened the respective replacements without changing the source.
+At 375×900, the box for the right-side didnt marker flipped inline and measured
+left 46.5 px / right 302.5 px, staying within the 375 px viewport. The box also
+remained visible and positioned correctly at 768×1000 and desktop widths.
+Temporary viewport overrides were reset.
+
+Edit review closed annotations and focused the textarea. Comparing its value
+with the annotated source confirmed exact restoration. Escape canceled another
+native check, retaining the editor; checking again completed with seven
+suggestions. The final desktop screenshot includes an underline and its hover box
+and is stored outside the repository. No review was submitted or persisted.
+
+### Automated verification and limitations
+
+Typecheck, all 222 tests, build, and diff checks pass. Three existing WebMCP CSS
+warnings remain. Tests cover matching native options, explicit preparation and
+download progress, no inference on load/edit, snapshot ownership, reuse/destruction,
+hover/focus/click and Escape, pointer travel into the hover box, editing after
+checking, cancellation/late results, unmount, no-suggestion success, errors/retry,
+unsupported editing, exact source preservation, insertion/deletion markers,
+overlap grouping, invalid ranges, repeated/Unicode source offsets, and safe text
+rendering. JSDOM models only popover visibility; native placement is established
+by the desktop Chrome checks above, not the fixture.
+
+Native insertion/deletion/overlap output, invalid ranges, input-change races,
+button cancellation, cold downloads, unmount during inference, other OSes, and
+screen readers were not independently exercised live. The browser log included
+extension-related warnings and message-channel errors; these did not interrupt
+the observed flow. No extension settings were changed. The main UI uses only
+returned replacements, without invented categories or explanations.

@@ -116,6 +116,14 @@ Rewriter share their stateless suggestion panel, not their API orchestration.
 
 Teach an experimental API separately and label its status honestly. The UI must distinguish missing browser support from an input with no suggested changes.
 
+The practical example checks a fictional neighborhood-café review. Check writing
+keeps the review text intact and underlines returned correction ranges. Hover,
+focus, or tap an underline to inspect its proposed replacement; missing-text
+markers and deletions are represented without changing the review. Edit review
+returns to the original text and clears old annotations. There are deliberately
+no actions to apply corrections in this tab. Experimental access and missing
+explanations are documented separately; the main surface stays minimal.
+
 ### Lesson 8: WebMCP Declarative API
 
 Teach how semantic HTML forms can become agent tools through annotations. Keep the human-visible form primary, show agent activation and cancellation states, and explain the origin-trial boundary.

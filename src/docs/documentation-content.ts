@@ -834,7 +834,7 @@ export const apiGuides: ApiGuide[] = [
     status: 'Developer trial',
     statusDetail: 'Experimental proofreading API; verify current trial access.',
     prerequisites: [
-      'Enable the Proofreader flag listed in the playground.',
+      'Check the current Proofreader guide for experimental access. Its localhost setup currently names chrome://flags/#proofreader-api.',
       'Use English text in this focused lesson.',
     ],
     goodFor: [
@@ -846,11 +846,11 @@ export const apiGuides: ApiGuide[] = [
       'Treating style preferences as objective grammatical errors.',
     ],
     playground:
-      'The demo keeps the original text, renders a corrected alternative, and marks every returned correction inside the words around it with its character range.',
+      'The café-review editor underlines returned suggestions in the exact submitted text. Hover, focus, or tap an underline to inspect the replacement. Edit review returns to the unchanged original. The tab does not apply corrections or render a corrected alternative.',
     observe: [
       'Correction indices refer to the submitted original, so the demo marks each range in place.',
       'A successful run can legitimately return zero corrections.',
-      'A correction can have an empty range, which means text is missing rather than wrong.',
+      'A correction can have an empty range, which is shown as a small insertion marker. Deletion suggestions show the original text to remove; neither changes the review.',
     ],
     limitations: [
       'Chrome does not implement the specified includeCorrectionTypes and includeCorrectionExplanations options yet, so categories and explanations are absent.',
@@ -862,43 +862,40 @@ export const apiGuides: ApiGuide[] = [
     demoId: 'proofreader',
     exercises: [
       {
-        title: 'Correct agreement errors',
-        goal: 'Produce several grammar corrections you can locate in the original.',
-        fields: [
-          {
-            label: 'Original text',
-            value:
-              'She have finished the tests, but the results was not uploaded yet.',
-          },
-        ],
+        title: 'Inspect a review in place',
+        goal: 'See corrections alongside the unchanged source.',
+        setup:
+          'Choose Check writing for the sample café review. Hover an underline, or focus it with the keyboard, to inspect the replacement.',
+        fields: [],
         observe:
-          'Expect one marked range per agreement error rather than one rewrite of the whole sentence.',
+          'The review is not rewritten. The hover box shows the proposed replacement only; Chrome does not currently supply explanations. Escape dismisses the box. No Apply or Fix action is available.',
       },
       {
-        title: 'Mix spelling and punctuation',
-        goal: 'Compare different correction types in one result.',
+        title: 'Check spelling and punctuation',
+        goal: 'Inspect returned offsets without changing text.',
+        setup: 'Choose Edit review, enter the text below, then Check writing.',
         fields: [
           {
-            label: 'Original text',
+            label: 'Your review',
             value:
-              'The browser recieved the request however it didnt return a response.',
+              'The café recieved our booking however it didnt reserve a table.',
           },
         ],
         observe:
-          'Check spelling, apostrophe, and sentence punctuation separately.',
+          'Spelling, apostrophe, and punctuation suggestions may be separate or overlap. Overlaps are grouped in one underline; missing text has a small marker. Hover or tap to inspect the correction.',
       },
       {
-        title: 'Submit already-correct text',
-        goal: 'Distinguish success with no changes from an unavailable API.',
+        title: 'Distinguish no suggestions from no support',
+        goal: 'Keep success, capability, and input changes separate.',
+        setup: 'Edit the review and check this sentence.',
         fields: [
           {
-            label: 'Original text',
-            value:
-              'The session is destroyed when the component unmounts.',
+            label: 'Your review',
+            value: 'The café was welcoming, and our drinks arrived quickly.',
           },
         ],
         observe:
-          'The UI should report that no corrections were suggested after a successful run.',
+          'A successful check can report No suggestions found; this is not a guarantee of correctness. Unsupported browsers keep the editor available. Edits or cancellation reject results from an old input snapshot.',
       },
     ],
     sources: [
@@ -907,7 +904,7 @@ export const apiGuides: ApiGuide[] = [
         url: 'https://developer.chrome.com/docs/ai/proofreader-api',
       },
     ],
-    reviewedOn: '2026-07-28',
+    reviewedOn: '2026-11-15',
   },
   {
     id: 'webmcp',

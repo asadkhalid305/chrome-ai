@@ -28,10 +28,16 @@ export function useProofreader(adapter: ProofreaderAdapter = proofreaderApi) {
     }))
   }
 
+  function clear() {
+    session.cancel()
+    session.setResult(null)
+  }
+
   return {
     ...session.state,
     completedProofread: session.result,
     proofread,
+    clear,
     cancel: session.cancel,
   }
 }

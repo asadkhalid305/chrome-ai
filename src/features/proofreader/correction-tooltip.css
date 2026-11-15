@@ -1,0 +1,15 @@
+/* Native browser positioning stays here; all visual styling uses Tailwind. */
+.proofreader-anchor {
+  anchor-name: --proofreader-issue;
+}
+
+.proofreader-tooltip {
+  position: fixed;
+  position-anchor: --proofreader-issue;
+  position-area: bottom span-right;
+  position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
+  position-visibility: anchors-visible;
+  inset: auto;
+  margin: 0;
+  max-width: calc(100vw - 2rem);
+}
