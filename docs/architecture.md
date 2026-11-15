@@ -261,3 +261,17 @@ dismissed, or the feature unmounts. Adding replies never starts inference.
 `DiscussionThread` renders only source replies; the demo owns the composer and
 focus restoration. Model output remains plain text. No thread state or summary
 is persisted, and no discussion-specific state enters the shared session hook.
+
+
+## Grounded product comparison
+
+Prompt uses one immutable, bundled product dataset for visible cards and the
+serialized system context. `usePrompt` keeps native clone and prompt calls
+explicit. The lifecycle hook owns the untouched base session; each operation
+clones it, passes the operation signal to clone and prompt, and destroys the
+fork in a finally block. A late clone checks abort before inference and is still
+destroyed. Questions never append to the base, avoiding hidden conversational
+history or growing context across repeated questions. The result pairs the
+submitted question with its answer atomically, so editing a draft cannot relabel
+old output. Shared request ownership rejects late results after cancel, Dismiss,
+or cleanup. Product markup and form/focus behavior remain in presentation.

@@ -72,7 +72,16 @@ catch-up action. Empty output and errors leave the conversation intact.
 
 Introduce the browser's general language model, system instructions, session lifecycle, cancellation, and the difference between free-form and structured output.
 
-The initial prompt example must remain small. Grounding, cloning, token/context management, and response constraints belong in follow-up examples rather than the first screen.
+The practical example compares three fictional headphones using a small bundled
+set of facts. The same data renders the product cards and seeds the system
+message. Suggested questions only populate the composer; Ask prepares the model
+and requests an answer. Missing facts should be acknowledged rather than invented.
+Each question clones an untouched base session so answers remain independent;
+the fork is destroyed in a finally block. The base is reused until unmount.
+Cancel or Escape preserves the last completed question/answer; Dismiss cancels
+pending work and returns focus to the composer. Grounding is an instruction,
+not a correctness guarantee. Token counters, multimodal input, streaming, and
+schema-constrained output remain follow-up lessons.
 
 ### Lesson 5: Writer
 

@@ -47,7 +47,7 @@ const apiDemos: DemoDefinition[] = [
     component: SummarizerDemo,
     presentation: 'practical',
   },
-  { id: 'prompt', label: 'Prompt', component: PromptDemo },
+  { id: 'prompt', label: 'Prompt', component: PromptDemo, presentation: 'practical' },
   { id: 'writer', label: 'Writer', component: WriterDemo },
   { id: 'rewriter', label: 'Rewriter', component: RewriterDemo },
   { id: 'proofreader', label: 'Proofreader', component: ProofreaderDemo },

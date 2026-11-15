@@ -55,7 +55,7 @@ describe('documentation experience', () => {
     await user.click(copyButtons[0])
 
     expect(writeText).toHaveBeenCalledWith(
-      expect.stringContaining('junior frontend developer'),
+      expect.stringContaining('noise cancellation under €150'),
     )
     expect(screen.getByRole('button', { name: 'Copied' })).toBeVisible()
 

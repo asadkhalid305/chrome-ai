@@ -256,3 +256,56 @@ refresh completion, native dismiss/focus, and tab-switch cleanup remain pending.
 The viewport override and reset could not be confirmed. No final screenshot was
 saved. Cold downloads, network errors, other OSes, and screen readers were not
 tested live. Fixture results do not establish these native-browser behaviors.
+
+## 2026-11-15 — Prompt product comparison
+
+- URL: `http://127.0.0.1:5174/#playground/prompt`.
+- Production Prompt adapter, English text input/output, bundled fictional
+  headphone facts. No cloud fallback or external product fetching.
+- Desktop Chrome runtime UA: Chrome/156.0.0.0, Macintosh / MacIntel.
+  Host OS: macOS 27.2, build 26B123. Native availability returned `available`
+  with the adapter's expected text languages/modalities.
+- No flags, trials, extensions, or browser settings were changed. Existing
+  flag/trial configuration was not audited. Viewport overrides were reset.
+
+### Native outcomes
+
+The initial comparison remained readable without a model result. Selecting a
+suggested question populated and focused the composer without starting inference.
+Ask produced a native answer through the production clone/prompt path. The first
+budget response correctly identified Harbor Plus at €129 with noise cancellation,
+excluded Studio on price, and noted Mini has no cancellation. Two waterproofing
+responses acknowledged that the supplied facts do not list water resistance.
+
+A repeated budget response still chose Plus correctly but falsely said Studio
+does not offer noise cancellation. Studio's visible card says Yes. This is an
+observed model error, not evidence of reliable grounding. The source cards stay
+visible; generated answers are labeled AI output and never alter product facts.
+
+Escape and the Cancel button returned the request to the canceled state and
+retained the previous answer. Dismiss removed output and focused the composer.
+The question displayed with a completed answer stayed unchanged when a new draft
+was selected. The base/fork workflow completed repeated native requests.
+
+### Layout, verification, and limits
+
+Desktop, 375×900, and 768×1000 layouts were visually checked. Source cards stack
+below the desktop breakpoint; narrow composer buttons wrap and the focused input
+has a visible ring. A full-page screenshot of the missing-specification answer
+was saved outside the repository. These are desktop responsive checks, not mobile
+inference evidence. A development reload interrupted an earlier request; final
+checks ran against the completed code after reload.
+
+Typecheck, all 157 tests, build, and diff checks pass. The three existing WebMCP
+CSS warnings remain. Tests cover matching creation/availability options, shared
+facts, no initial creation or suggestion-triggered inference, independent forks,
+base reuse, question/result identity, button/Escape cancellation, dismissal,
+late clone cleanup, unmount during inference, error/empty-output retry, safe text
+rendering, downloadable/downloading states, unavailable reading, and blank input.
+Navigation framing and documentation copying/open-demo checks also pass.
+
+Cold downloads, native failures, tab-switch cleanup during live inference, other
+OSes, and screen readers were not verified live. Base/fork destruction and late
+results after cleanup are covered by deterministic tests. System instructions do
+not guarantee factuality or prompt-injection resistance; no model-quality eval
+or compatibility claim beyond this observed environment is implied.

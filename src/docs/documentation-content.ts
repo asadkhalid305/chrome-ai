@@ -553,9 +553,9 @@ export const apiGuides: ApiGuide[] = [
     statusDetail:
       'Stable on the web from Chrome 148; sampling parameters remain separately gated.',
     prerequisites: [
-      'Write a focused English instruction for this demo.',
+      'Ask an English question about the fictional headphone comparison.',
       'Treat every response as untrusted generated text.',
-      'Remember that the session retains conversational context until destroyed.',
+      'Each question is independent: the demo clones an untouched base containing the comparison facts.',
     ],
     goodFor: [
       'Small explanations, classifications, transformations, and structured drafts.',
@@ -566,57 +566,57 @@ export const apiGuides: ApiGuide[] = [
       'Assuming requested JSON text has been validated against a schema.',
     ],
     playground:
-      'The demo owns one conversational session with a fixed system instruction, supports cancellation, and renders the answer as plain text.',
+      'Compare three fictional headphones and ask about budget, weight, battery, or a missing detail. Product cards and the system message use the same bundled facts. Suggestions fill the composer; only Ask starts inference.',
     observe: [
       'Specific constraints produce more inspectable answers.',
-      'Conversation context can influence later requests in the same mounted demo.',
+      'A fresh clone keeps earlier answers out of later questions. Compare every answer with the visible product facts.',
       'Small local models can miss constraints or invent details.',
     ],
     limitations: [
-      'The core lesson does not expose grounding, cloning, token counters, or response constraints.',
+      'The example supplies context and clones sessions, but does not expose token counters, streaming, multimodal input, or response constraints.',
       'Knowledge can be incomplete or stale; the model is not a source of truth.',
     ],
     lifecycle:
-      'Create the session for the feature, cancel work the user no longer wants, and destroy the session on cleanup.',
+      'Reuse the untouched base session. Clone per question and destroy each fork in finally; abort canceled work and destroy the base on cleanup.',
     demoId: 'prompt',
     exercises: [
       {
-        title: 'Explain a lifecycle decision',
-        goal: 'Ask for a concise technical explanation with a concrete audience.',
+        title: 'Compare against a budget',
+        goal: 'Use the listed facts to narrow a choice.',
         fields: [
           {
-            label: 'English prompt',
-            value:
-              'Explain to a junior frontend developer, in three bullet points, why a web app should destroy an unused browser AI session.',
-          },
-        ],
-        observe: 'Check the audience, length, and lifecycle focus.',
-      },
-      {
-        title: 'Request JSON-shaped text',
-        goal: 'See whether the model follows a strict-looking output request.',
-        fields: [
-          {
-            label: 'English prompt',
-            value:
-              'Return only a JSON object with the keys "api", "runsLocally", and "mainRisk". Describe the Chrome Prompt API. Use a boolean for "runsLocally" and a short string for the other values.',
+            label: 'Question about these headphones',
+            value: 'Which has noise cancellation under €150?',
           },
         ],
         observe:
-          'Check whether the text parses as JSON, but do not mistake this request for schema-constrained structured output.',
+          'Harbor Plus fits both constraints in the sample. Check the generated answer against the cards instead of assuming it is correct.',
       },
       {
-        title: 'Expose a knowledge boundary',
-        goal: 'Ask for evidence the model cannot retrieve by itself.',
+        title: 'Ask about a missing specification',
+        goal: 'See whether the model respects the boundary of its source.',
         fields: [
           {
-            label: 'English prompt',
-            value:
-              'What changed in the Chrome AI documentation today? Cite the exact page update and do not guess.',
+            label: 'Question about these headphones',
+            value: 'Are any waterproof?',
           },
         ],
         observe:
-          'A trustworthy response should admit it has no live browsing or supplied source.',
+          'Water resistance is not listed. The answer should acknowledge that rather than inventing a rating. System instructions cannot guarantee this behavior.',
+      },
+      {
+        title: 'Keep questions independent',
+        goal: 'Understand why this experience clones a base session.',
+        setup:
+          'Ask one question, then change it and ask again. Try Cancel or Escape during a refresh, or Dismiss answer.',
+        fields: [
+          {
+            label: 'Question about these headphones',
+            value: 'Which has the longest battery life?',
+          },
+        ],
+        observe:
+          'Each answer stays paired with its submitted question. Earlier answers are not sent into the next fork. Cancel keeps the last result; Dismiss removes it and focuses the composer.',
       },
     ],
     sources: [
@@ -629,7 +629,7 @@ export const apiGuides: ApiGuide[] = [
         url: 'https://developer.chrome.com/docs/ai/structured-output-for-prompt-api',
       },
     ],
-    reviewedOn: '2026-07-24',
+    reviewedOn: '2026-11-15',
   },
   {
     id: 'writer',

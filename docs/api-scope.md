@@ -32,7 +32,7 @@ Status labels below are a reviewed snapshot, not permanent compatibility claims.
 | Translator | Stable from Chrome 138 | First task-specific expert-model API | German article: temporary selection preview and reversible whole-article translation |
 | Language Detector | Stable from Chrome 138 | Ranked detection results and API composition | Label posts in a local multilingual community feed |
 | Summarizer | Stable from Chrome 138 | Task options, longer input, and model preparation | Catch up on a local discussion while preserving the source replies |
-| Prompt / `LanguageModel` | Web: stable from Chrome 148; extensions: stable from Chrome 138 | General model, multimodal input, sessions, and structured output | Solve a short reasoning puzzle, answer first |
+| Prompt / `LanguageModel` | Web: stable from Chrome 148; extensions: stable from Chrome 138 | General model, multimodal input, sessions, and structured output | Ask questions grounded in a fictional product comparison |
 | Prompt sampling parameters | Origin-trial capability on the web | Explain experimental model controls without making output deterministic | Compare supported sampling settings |
 | Writer | Developer trial | Generate a new editable draft from an idea and context | Draft an announcement from supplied facts |
 | Rewriter | Developer trial | Transform existing text by tone or length | Rewrite a short message while preserving the original |
@@ -99,3 +99,16 @@ action; `summarize(text, { context, signal })` processes a plain-text discussion
 snapshot. Options remain fixed for the session, which is reused and destroyed
 on cleanup. This example does not stream, parse HTML/Markdown, or use a cloud
 fallback. Context improves framing but does not certify the generated summary.
+
+
+## Prompt practical lesson (reviewed 2026-11-15)
+
+Rechecked the [official Prompt guide](https://developer.chrome.com/docs/ai/prompt-api).
+Availability and creation use matching English text modality options. Creation
+is user-activated and seeds a system message with bundled comparison facts.
+`clone({ signal })` preserves this base context for each independent question;
+`prompt(question, { signal })` runs on the fork. Each fork is destroyed after
+use; the shared lifecycle owns the base and abort signal. No sampling trial,
+retrieval service, browser search, remote inference, or structured-output parser
+is added. Supplied context does not guarantee factual answers or prompt-injection
+resistance. Existing status claims for other APIs are unchanged.

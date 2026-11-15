@@ -1,97 +1,148 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
-import { CapabilityStatus } from '../../components/capability-status'
-import { DemoSection } from '../../components/demo-section'
-import { DemoOutput } from '../../components/demo-output'
-import { primaryButtonClassNames, type DemoAccent } from '../../theme/accent'
+import { DemoFrame } from '../../components/demo-frame'
+import { useEscapeAction } from '../../components/use-escape-action'
+import {
+  primaryButtonClassNames,
+  softBoxClassNames,
+  type DemoAccent,
+} from '../../theme/accent'
 import {
   cancelButtonClassNames,
-  fieldLabelClassNames,
   primaryButtonShellClassNames,
   textFieldClassNames,
 } from '../../theme/field-styles'
+import { ProductCards } from './product-cards'
+import { suggestedQuestions } from './product-comparison'
 import { usePrompt } from './use-prompt'
 
-// The bat-and-ball puzzle: everyone in the room can follow it, almost everyone
-// answers 10 cents, and the right answer needs an actual step of arithmetic. A
-// small on-device model is genuinely at risk of falling for it, which is a more
-// honest thing to show than a definition it can recite.
-const samplePrompt = `A bat and a ball cost $1.10 together. The bat costs $1.00 more than the ball. How much does the ball cost?`
-
 export function PromptDemo({ accent }: { accent: DemoAccent }) {
-  const [input, setInput] = useState(samplePrompt)
-  const promptModel = usePrompt()
-  const canRun =
-    promptModel.request !== 'running' &&
-    (promptModel.capability === 'ready' ||
-      promptModel.capability === 'downloadable' ||
-      promptModel.capability === 'downloading')
+  const [question, setQuestion] = useState('')
+  const questionRef = useRef<HTMLTextAreaElement>(null)
+  const model = usePrompt()
+  const busy = model.request === 'running'
+  const canAsk =
+    model.capability !== 'checking' && model.capability !== 'unavailable'
+  useEscapeAction(busy, model.cancel)
 
   return (
-    <DemoSection
+    <DemoFrame
       accent={accent}
-      eyebrow="API 4"
       title="Prompt"
-      description="Give a small general-purpose language model a question it has to reason about, and watch the system instruction shape how the answer arrives."
-      availability={{
-        status: 'stable',
-        summary: 'Stable on the web since Chrome 148.',
-      }}
-      codePath="prompt-api.ts → use-prompt.ts → prompt-demo.tsx"
-      lifecycleNote="The system instruction is set at session creation. The hook keeps conversational context during this demo and destroys the session on cleanup."
+      description="Find the right fit. Ask about the details that matter to you."
+      busy={busy}
     >
-      <CapabilityStatus
-        capability={promptModel.capability}
-        downloadProgress={promptModel.downloadProgress}
-      />
-
-      <form
-        className="mt-5 grid gap-4"
-        onSubmit={(event) => {
-          event.preventDefault()
-          void promptModel.prompt(input)
-        }}
-      >
-        <label className={fieldLabelClassNames}>
-          English prompt
-          <textarea
-            className={`${textFieldClassNames} min-h-28`}
-            value={input}
-            onChange={(event) => setInput(event.target.value)}
-          />
-        </label>
-        <div className="flex flex-wrap gap-3">
-          <button
-            className={`${primaryButtonClassNames[accent]} ${primaryButtonShellClassNames}`}
-            disabled={!canRun || !input.trim()}
-            type="submit"
-          >
-            {promptModel.capability === 'downloadable' ||
-            promptModel.capability === 'downloading'
-              ? 'Download model and ask'
-              : 'Ask the model'}
-          </button>
-          {promptModel.request === 'running' ? (
+      <div className="mx-auto max-w-4xl">
+        <header className="mb-5">
+          <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">
+            Sample comparison · Fictional products
+          </p>
+          <h3 className="mt-2 text-xl font-bold text-slate-950">
+            Headphones for everyday listening
+          </h3>
+        </header>
+        <ProductCards />
+        <form
+          className="mt-6"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (!busy && canAsk) void model.prompt(question)
+          }}
+        >
+          <label className="block">
+            <span className="sr-only">Question about these headphones</span>
+            <textarea
+              ref={questionRef}
+              className={`${textFieldClassNames} min-h-24 w-full`}
+              value={question}
+              maxLength={1000}
+              onChange={(event) => setQuestion(event.target.value)}
+              placeholder="What matters to you?"
+            />
+          </label>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {suggestedQuestions.map((suggestion) => (
+              <button
+                key={suggestion}
+                type="button"
+                className="rounded-full border border-slate-200 px-3 py-2 text-left text-xs text-slate-600 hover:border-slate-400 hover:text-slate-950"
+                onClick={() => {
+                  setQuestion(suggestion)
+                  questionRef.current?.focus()
+                }}
+              >
+                {suggestion}
+              </button>
+            ))}
+          </div>
+          <div className="mt-4 flex justify-end gap-3">
+            {busy ? (
+              <button
+                type="button"
+                className={cancelButtonClassNames}
+                onClick={model.cancel}
+              >
+                Cancel
+              </button>
+            ) : null}
             <button
-              className={cancelButtonClassNames}
-              type="button"
-              onClick={promptModel.cancel}
+              type="submit"
+              className={`${primaryButtonClassNames[accent]} ${primaryButtonShellClassNames}`}
+              disabled={busy || !canAsk || !question.trim()}
+              title={
+                !canAsk ? 'Answers are unavailable in this browser.' : undefined
+              }
             >
-              Cancel
+              Ask
             </button>
-          ) : null}
-        </div>
-      </form>
-
-      <div className="mt-5">
-        <DemoOutput
-          accent={accent}
-          request={promptModel.request}
-          output={promptModel.output}
-          error={promptModel.error}
-          emptyMessage="The model's plain-text answer will appear here."
-        />
+          </div>
+        </form>
+        <span role="status" className="sr-only">
+          {busy
+            ? 'Comparing headphones…'
+            : model.request === 'canceled'
+              ? 'Question canceled.'
+              : model.answer
+                ? 'Answer ready.'
+                : 'Comparison ready.'}
+        </span>
+        {model.error ? (
+          <p role="alert" className="mt-4 text-sm text-brand-red">
+            {model.error}
+          </p>
+        ) : null}
+        {model.answer ? (
+          <section
+            aria-label="Comparison answer"
+            className={`mt-6 rounded-2xl border p-5 ${softBoxClassNames[accent]}`}
+          >
+            <header className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs text-slate-500">
+                  AI answer · Based on this comparison
+                </p>
+                <h4 className="mt-2 font-semibold text-slate-950">
+                  {model.answer.question}
+                </h4>
+              </div>
+              <button
+                type="button"
+                aria-label="Dismiss answer"
+                className="rounded px-2 py-1 text-slate-500 hover:bg-white hover:text-slate-900"
+                onClick={() => {
+                  model.clearAnswer()
+                  questionRef.current?.focus()
+                }}
+              >
+                ×
+              </button>
+            </header>
+            <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-7 text-slate-700">
+              {model.answer.text}
+            </p>
+          </section>
+        ) : null}
       </div>
-    </DemoSection>
+    </DemoFrame>
   )
 }
