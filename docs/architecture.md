@@ -240,3 +240,12 @@ framing. Translator and Language Detector mark themselves practical, and App
 reads this metadata rather than growing conditions based on individual API ids.
 Unspecified entries keep the existing lesson header. Future practical API and
 WebMCP conversions should update their registry entry, not add an App branch.
+
+
+## Shared Escape handling
+
+`useEscapeAction` owns the document listener for an enabled UI action and reads
+its current callback through an Effect Event. Translator article cancellation,
+Language Detector, and Summarizer share this small UI behavior. Each feature
+retains responsibility for invalidating requests and aborting its own work;
+the helper does not know about APIs, sessions, or result state.

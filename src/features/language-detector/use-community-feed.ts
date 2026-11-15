@@ -1,5 +1,6 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
+import { useEscapeAction } from '../../components/use-escape-action'
 import { communityPosts, type CommunityPost } from './community-posts'
 import type { DetectionResult } from './language-detector-api'
 import { useLanguageDetector } from './use-language-detector'
@@ -31,15 +32,7 @@ export function useCommunityFeed() {
     setActivePostId(null)
   }
 
-  const onEscape = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key === 'Escape') cancel()
-  })
-  useEffect(() => {
-    if (!busy) return
-    const onKeyDown = (event: KeyboardEvent) => onEscape(event)
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [busy])
+  useEscapeAction(busy, cancel)
 
   async function identify(pending: readonly LabeledPost[]) {
     if (!pending.length || !canDetect) return

@@ -1,12 +1,12 @@
 import {
   useEffect,
-  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
   type RefObject,
 } from 'react'
 
+import { useEscapeAction } from '../../components/use-escape-action'
 import { DemoFrame } from '../../components/demo-frame'
 import { primaryButtonClassNames, type DemoAccent } from '../../theme/accent'
 import {
@@ -89,16 +89,7 @@ function TranslatorReader({
     setArticleRunning(false)
   }
 
-  const onArticleKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key === 'Escape') cancelArticle()
-  })
-
-  useEffect(() => {
-    if (!articleRunning) return
-    const onKeyDown = (event: KeyboardEvent) => onArticleKeyDown(event)
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [articleRunning])
+  useEscapeAction(articleRunning, cancelArticle)
 
   async function translateArticle() {
     selection.clear()
