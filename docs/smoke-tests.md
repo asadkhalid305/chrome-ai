@@ -212,3 +212,47 @@ composer focus refinement is covered by component tests. The 80% named-label
 threshold is an application policy, not a Chrome accuracy guarantee. Other OSes
 and screen readers remain unverified. This check does not extend compatibility
 claims for the other APIs.
+
+
+## 2026-11-15 — Summarizer discussion catch-up
+
+- URL: `http://127.0.0.1:5174/#playground/summarizer`.
+- Production Summarizer adapter in desktop Chrome. Runtime UA reports
+  Chrome/156.0.0.0, Macintosh / MacIntel. Host: macOS 27.2, build 26B123.
+- English source, context, and output; short, plain-text key points.
+- No flags, trials, extension settings, or browser settings were changed.
+  Existing flag/trial configuration was not audited. Raw native availability
+  values were not captured; creation and inference succeeded. The UI moved
+  through Summarizing discussion and Summary ready.
+
+### Observed native outcomes
+
+The initial view showed eight original replies and no summary. Catch me up
+produced three native key points above the unchanged discussion. In this run it
+reported Saturday 2–4 PM in Room B, Sam's tools, Leo's stands, Nora's Thursday
+sign-up sheet, the exclusion of electrical repairs, and the unresolved twelve-bike
+capacity proposal. It omitted the unresolved entrance question; short output is
+not a complete account or an accuracy guarantee.
+
+Adding a local reply confirming the side entrance and offering a sewing machine
+increased the thread count to nine, cleared the composer, kept focus there, and
+left the old eight-reply summary visible with a one-new-reply marker. No refresh
+started automatically. Starting another catch-up and pressing Escape returned
+the action to Catch me up and retained the previous summary and stale marker.
+A subsequent refresh began, but its completion was not observed.
+
+### Verification and limits
+
+Typecheck, all 146 tests, production build, and diff checks pass. The three
+existing WebMCP CSS warnings remain. Deterministic tests cover source snapshots,
+explicit inference, session reuse, stale markers, cancellation by button/Escape,
+dismissal and focus restoration, reply-time invalidation, late results, empty
+output, errors/retry, plain-text rendering, unsupported local posting, and cleanup.
+
+Desktop layout was visually inspected. Browser automation then stalled while
+attempting a 375×900 viewport override; reconnecting the original tab and opening
+a fresh tab also timed out. Responsive checks at 375 px and 768 px, native
+refresh completion, native dismiss/focus, and tab-switch cleanup remain pending.
+The viewport override and reset could not be confirmed. No final screenshot was
+saved. Cold downloads, network errors, other OSes, and screen readers were not
+tested live. Fixture results do not establish these native-browser behaviors.

@@ -487,58 +487,51 @@ export const apiGuides: ApiGuide[] = [
       'Summarizing content that exceeds the model context without a chunking strategy.',
     ],
     playground:
-      'The adapter fixes one short key-points configuration so the lesson can focus on input, preparation, reuse, and cleanup.',
+      'Catch me up summarizes a fictional community discussion above the original replies. Add a local reply to mark the previous summary stale, then refresh explicitly. The adapter uses short key points, plain text, and English input, context, and output.',
     observe: [
       'The result should be much shorter than the source.',
-      'Important facts may be selected differently across runs.',
+      'Important facts may be selected differently across runs. Check confirmed decisions against proposals and open questions in the source.',
+      'A new reply marks an existing summary out of date; adding text does not start inference.',
       'A fluent sentence is not proof that every detail is correct.',
     ],
     limitations: [
       'The small context window and output length constrain dense documents.',
-      'This core demo does not stream or chunk long sources.',
+      'This example does not stream or chunk long sources. Replies and summaries stay local and reset when the feature unmounts.',
     ],
     lifecycle:
       'Reuse a task session with the same options and destroy it when the feature unmounts.',
     demoId: 'summarizer',
     exercises: [
       {
-        title: 'Summarize a product decision',
-        goal: 'Extract the decision and its constraints.',
-        fields: [
-          {
-            label: 'English source text',
-            value:
-              'The team compared three options for adding translation to the support form. A hosted provider offered broad language coverage but required sending every message to a server. Shipping a model with the app would increase download size and maintenance. The browser Translator API kept short-lived text on the device and required no application backend, but only worked in supported desktop Chrome environments. The team chose progressive enhancement: show on-device translation when the pair is available and preserve the normal form when it is not.',
-          },
-        ],
+        title: 'Catch up on a discussion',
+        goal: 'See a summary in the context of the original conversation.',
+        setup: 'Choose Catch me up on the repair café thread.',
+        fields: [],
         observe:
-          'Check whether the chosen approach and graceful fallback both survive.',
+          'The summary appears above all original replies. Compare its time, venue, owners, and open questions with the source. A short summary can omit details.',
       },
       {
-        title: 'Separate facts from context',
-        goal: 'See which details the model considers central.',
+        title: 'Update the conversation',
+        goal: 'Keep an old summary distinct from new replies.',
+        setup: 'Add this local reply, then choose Catch me up again.',
         fields: [
           {
-            label: 'English source text',
+            label: 'Reply',
             value:
-              'A community study group meets on Thursday at 18:30 in the city library. The session is free, lasts 90 minutes, and is designed for frontend developers who know basic JavaScript. Participants need a laptop with a supported desktop version of Chrome and enough free storage for an on-device model. The first half explains capability detection and model downloads. The second half compares translation, summarization, and general prompting. Registration closes on Tuesday because the room has 24 seats.',
+              'The caretaker confirmed the side entrance will be open. I can bring a sewing machine.',
           },
         ],
         observe:
-          'Look for date, audience, requirements, format, and registration limit.',
+          'The old summary stays visible with a new-reply marker. Only explicit refresh includes the new reply; the session is reused.',
       },
       {
-        title: 'Challenge prioritization',
-        goal: 'Use a dense incident update with competing details.',
-        fields: [
-          {
-            label: 'English source text',
-            value:
-              'At 09:12 the content editor stopped loading for some users. Monitoring showed no increase in server errors because the failure happened before any network request. At 09:28 the team reproduced it only in browsers where the local language model was downloading. The interface had disabled editing during preparation without explaining why. At 10:05 a patch separated editing state from model readiness and added visible download progress. No user content was lost. The patch reached production at 10:42, and support confirmed recovery at 11:10. A follow-up will add a regression test for editing while a model prepares.',
-          },
-        ],
+        title: 'Cancel or dismiss a summary',
+        goal: 'Stop unnecessary work without losing the discussion.',
+        setup:
+          'Start Catch me up, then choose Cancel or press Escape. Use Dismiss summary to remove an existing summary.',
+        fields: [],
         observe:
-          'Check whether impact, cause, fix, recovery, and follow-up remain distinct.',
+          'Cancel preserves a previous summary and all source replies. Dismiss removes the summary. A late response cannot reopen dismissed output or replace a summary after the thread changes.',
       },
     ],
     sources: [
@@ -547,7 +540,7 @@ export const apiGuides: ApiGuide[] = [
         url: 'https://developer.chrome.com/docs/ai/summarizer-api',
       },
     ],
-    reviewedOn: '2026-07-24',
+    reviewedOn: '2026-11-15',
   },
   {
     id: 'prompt',

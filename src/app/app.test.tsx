@@ -227,5 +227,7 @@ it('uses registry presentation metadata to keep practical views minimal', async 
   await user.click(screen.getByRole('tab', { name: '2. Language Detector' }))
   expect(screen.queryByRole('heading', header)).not.toBeInTheDocument()
   await user.click(screen.getByRole('tab', { name: '3. Summarizer' }))
+  expect(screen.queryByRole('heading', header)).not.toBeInTheDocument()
+  await user.click(screen.getByRole('tab', { name: '4. Prompt' }))
   expect(screen.getByRole('heading', header)).toBeVisible()
 })

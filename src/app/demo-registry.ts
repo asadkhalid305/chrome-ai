@@ -41,7 +41,12 @@ const apiDemos: DemoDefinition[] = [
     label: 'Language Detector',
     component: LanguageDetectorDemo,
   },
-  { id: 'summarizer', label: 'Summarizer', component: SummarizerDemo },
+  {
+    id: 'summarizer',
+    label: 'Summarizer',
+    component: SummarizerDemo,
+    presentation: 'practical',
+  },
   { id: 'prompt', label: 'Prompt', component: PromptDemo },
   { id: 'writer', label: 'Writer', component: WriterDemo },
   { id: 'rewriter', label: 'Rewriter', component: RewriterDemo },

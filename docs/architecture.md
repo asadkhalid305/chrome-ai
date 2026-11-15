@@ -249,3 +249,15 @@ its current callback through an Effect Event. Translator article cancellation,
 Language Detector, and Summarizer share this small UI behavior. Each feature
 retains responsibility for invalidating requests and aborting its own work;
 the helper does not know about APIs, sessions, or result state.
+
+
+## Practical discussion summary
+
+`useSummarizer` retains the native summarize call and task context; the shared
+session owns preparation, reuse, abort, and destruction. `useDiscussionSummary`
+owns the local reply list and a summary tied to a reply-count snapshot. Its
+revision invalidates results when replies change, work is canceled, output is
+dismissed, or the feature unmounts. Adding replies never starts inference.
+`DiscussionThread` renders only source replies; the demo owns the composer and
+focus restoration. Model output remains plain text. No thread state or summary
+is persisted, and no discussion-specific state enters the shared session hook.

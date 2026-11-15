@@ -1,4 +1,11 @@
-import { act, render, renderHook, screen, waitFor } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -10,7 +17,10 @@ import {
 } from './summarizer-api'
 import { useSummarizer } from './use-summarizer'
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 describe('Summarizer demo', () => {
   it('checks availability with the demo options', async () => {
@@ -20,6 +30,27 @@ describe('Summarizer demo', () => {
     await expect(summarizerApi.availability()).resolves.toBe('available')
     expect(availability).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'key-points', format: 'plain-text' }),
+    )
+  })
+
+  it('creates the same language and summary configuration that availability checks', async () => {
+    const create = vi
+      .fn()
+      .mockResolvedValue({ summarize: vi.fn(), destroy: vi.fn() })
+    vi.stubGlobal('Summarizer', { availability: vi.fn(), create })
+    const controller = new AbortController()
+    await summarizerApi.create(vi.fn(), controller.signal)
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'key-points',
+        format: 'plain-text',
+        length: 'short',
+        expectedInputLanguages: ['en'],
+        expectedContextLanguages: ['en'],
+        outputLanguage: 'en',
+        signal: controller.signal,
+        monitor: expect.any(Function),
+      }),
     )
   })
 
@@ -62,8 +93,8 @@ describe('Summarizer demo', () => {
     const { result, unmount } = renderHook(() => useSummarizer(adapter))
 
     await waitFor(() => expect(result.current.capability).toBe('downloadable'))
-    let first: Promise<void>
-    let second: Promise<void>
+    let first: Promise<string | undefined>
+    let second: Promise<string | undefined>
     act(() => {
       first = result.current.summarize('First article.')
       second = result.current.summarize('Second article.')
@@ -138,9 +169,11 @@ describe('Summarizer demo', () => {
     const user = userEvent.setup()
     render(<SummarizerDemo accent="green" />)
 
-    await user.click(await screen.findByRole('button', { name: 'Summarize' }))
+    await user.click(await screen.findByRole('button', { name: 'Catch me up' }))
 
-    expect(await screen.findByText('Sessions must be cleaned up.')).toBeVisible()
+    expect(
+      await screen.findByText('Sessions must be cleaned up.'),
+    ).toBeVisible()
   })
 
   it('lets the user join an in-progress model download', async () => {
@@ -155,7 +188,7 @@ describe('Summarizer demo', () => {
     render(<SummarizerDemo accent="green" />)
 
     const action = await screen.findByRole('button', {
-      name: 'Download model and summarize',
+      name: 'Catch me up',
     })
     expect(action).toBeEnabled()
     await user.click(action)

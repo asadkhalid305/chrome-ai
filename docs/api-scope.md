@@ -31,7 +31,7 @@ Status labels below are a reviewed snapshot, not permanent compatibility claims.
 | --- | --- | --- | --- |
 | Translator | Stable from Chrome 138 | First task-specific expert-model API | German article: temporary selection preview and reversible whole-article translation |
 | Language Detector | Stable from Chrome 138 | Ranked detection results and API composition | Label posts in a local multilingual community feed |
-| Summarizer | Stable from Chrome 138 | Task options, longer input, and model preparation | Reduce uneven meeting notes to short key points |
+| Summarizer | Stable from Chrome 138 | Task options, longer input, and model preparation | Catch up on a local discussion while preserving the source replies |
 | Prompt / `LanguageModel` | Web: stable from Chrome 148; extensions: stable from Chrome 138 | General model, multimodal input, sessions, and structured output | Solve a short reasoning puzzle, answer first |
 | Prompt sampling parameters | Origin-trial capability on the web | Explain experimental model controls without making output deterministic | Compare supported sampling settings |
 | Writer | Developer trial | Generate a new editable draft from an idea and context | Draft an announcement from supplied facts |
@@ -89,3 +89,13 @@ uses the default detector without language hints and does not invoke Translator.
 The model cannot identify every language or guarantee accuracy for short input.
 The confidence threshold used for feed labels is an application choice, not a
 Chrome requirement or accuracy claim. This review does not update other APIs.
+
+## Summarizer practical lesson (reviewed 2026-11-15)
+
+Checked the [official Summarizer guide](https://developer.chrome.com/docs/ai/summarizer-api).
+The discussion example retains key-points / plain-text / short options and
+explicitly declares English input, context, and output. Creation follows a user
+action; `summarize(text, { context, signal })` processes a plain-text discussion
+snapshot. Options remain fixed for the session, which is reused and destroyed
+on cleanup. This example does not stream, parse HTML/Markdown, or use a cloud
+fallback. Context improves framing but does not certify the generated summary.

@@ -8,6 +8,7 @@ export const summarizerOptions = {
   format: 'plain-text',
   length: 'short',
   expectedInputLanguages: ['en'],
+  expectedContextLanguages: ['en'],
   outputLanguage: 'en',
 } as const satisfies SummarizerCreateCoreOptions
 
@@ -23,8 +24,7 @@ export interface SummarizerAdapter {
 
 type SummarizerFactory = Pick<typeof Summarizer, 'availability' | 'create'>
 
-const browserSummarizer = () =>
-  readBrowserApi<SummarizerFactory>('Summarizer')
+const browserSummarizer = () => readBrowserApi<SummarizerFactory>('Summarizer')
 
 export const summarizerApi: SummarizerAdapter = {
   async availability() {

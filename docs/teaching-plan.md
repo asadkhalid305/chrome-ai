@@ -35,10 +35,11 @@ status panel, enable/disable controls, instructions, or embedded teaching panel.
 The separate documentation remains the teaching reference. API lessons not yet
 converted keep their current presentation. Changing language resets the reader and session.
 
-This is the first practical-experience milestone. Implement subsequent APIs,
-including WebMCP declarative and imperative experiences, in separate commits
-only after the Translator review. The practical-experiences branch must not be
-merged without the owner's explicit instruction.
+Implement practical API and WebMCP experiences on `practical-experiences`.
+Complete verification and create a separate commit for each API, including its
+tests and documentation, before moving to the next. No additional commit
+confirmation is needed. The branch must not be merged without the owner's
+explicit instruction.
 
 ### Lesson 2: Language Detector
 
@@ -57,6 +58,15 @@ translation chaining, persistence, or external posting is part of this lesson.
 ### Lesson 3: Summarizer
 
 Introduce task options, longer input, model preparation, and a reusable task session. Keep the first implementation non-streaming, then add streaming as a clearly marked extension.
+
+The practical example is a local repair-café discussion. Catch me up summarizes
+all replies as a snapshot, with plain-text output above the unchanged thread.
+The English context asks the model to distinguish decisions from proposals and
+open questions; the AI label and visible source do not imply guaranteed accuracy.
+Adding a local reply cancels work on the old snapshot and marks a prior summary
+stale without automatically regenerating it. Explicit refresh reuses the session.
+Cancel keeps the previous summary; Dismiss removes it and restores focus to the
+catch-up action. Empty output and errors leave the conversation intact.
 
 ### Lesson 4: Prompt API
 

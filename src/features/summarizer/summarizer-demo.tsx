@@ -1,102 +1,146 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
-import { CapabilityStatus } from '../../components/capability-status'
-import { DemoSection } from '../../components/demo-section'
-import { DemoOutput } from '../../components/demo-output'
-import { primaryButtonClassNames, type DemoAccent } from '../../theme/accent'
+import { DemoFrame } from '../../components/demo-frame'
 import {
-  cancelButtonClassNames,
-  fieldLabelClassNames,
+  primaryButtonClassNames,
+  softBoxClassNames,
+  type DemoAccent,
+} from '../../theme/accent'
+import {
   primaryButtonShellClassNames,
   textFieldClassNames,
 } from '../../theme/field-styles'
-import { useSummarizer } from './use-summarizer'
-
-// Real summarization input is uneven: decisions and owners sit next to a room
-// mix-up and an argument nobody settled. A short key-points summary has to drop
-// the noise, so the learner can judge the output instead of admiring it.
-const sampleNotes = `Notes from the Thursday release review. Twelve people attended, and three joined late because the invite listed the wrong room.
-
-Dana walked through the on-device translation rollout. The first-run model download is the loudest complaint in the beta feedback: people assume the page is broken while nothing visible happens. Priya proposed replacing the spinner with byte-level progress, and the group agreed to ship that in 2.4 even though it pushes the offline history view to 2.5.
-
-Marco raised the storage question again. Laptops with 8 GB of RAM sometimes fail the availability check after a browser update, but nobody could reproduce it on demand, so he will collect traces for two weeks before we change anything.
-
-We then spent ten minutes arguing about renaming the feature and reached no decision. Support wants a help-centre article before 2.4 ships, and Priya owns it. Open question for next week: keep the beta flag after the progress indicator lands, or enable it for everyone in Europe first?`
+import { discussionTitle } from './discussion'
+import { DiscussionThread } from './discussion-thread'
+import { useDiscussionSummary } from './use-discussion-summary'
 
 export function SummarizerDemo({ accent }: { accent: DemoAccent }) {
-  const [input, setInput] = useState(sampleNotes)
-  const summarizer = useSummarizer()
-  const canRun =
-    summarizer.request !== 'running' &&
-    (summarizer.capability === 'ready' ||
-      summarizer.capability === 'downloadable' ||
-      summarizer.capability === 'downloading')
-
+  const discussion = useDiscussionSummary()
+  const [draft, setDraft] = useState('')
+  const composerRef = useRef<HTMLTextAreaElement>(null)
+  const catchUpRef = useRef<HTMLButtonElement>(null)
+  const buttonClass = `${primaryButtonClassNames[accent]} ${primaryButtonShellClassNames}`
   return (
-    <DemoSection
+    <DemoFrame
       accent={accent}
-      eyebrow="API 3"
       title="Summarizer"
-      description="Turn a longer English passage into short, plain-text key points with a reusable task session."
-      availability={{
-        status: 'stable',
-        summary: 'Stable since Chrome 138 on desktop.',
-      }}
-      codePath="summarizer-api.ts → use-summarizer.ts → summarizer-demo.tsx"
-      lifecycleNote="The options are fixed in the adapter for this demo. The hook reuses one summarizer and destroys it when the demo unmounts."
+      description="Pick up the conversation without reading every reply."
+      busy={discussion.busy}
     >
-      <CapabilityStatus
-        capability={summarizer.capability}
-        downloadProgress={summarizer.downloadProgress}
-      />
-
-      <form
-        className="mt-5 grid gap-4"
-        onSubmit={(event) => {
-          event.preventDefault()
-          void summarizer.summarize(input)
-        }}
-      >
-        <label className={fieldLabelClassNames}>
-          English source text
-          <textarea
-            className={`${textFieldClassNames} min-h-60`}
-            value={input}
-            onChange={(event) => setInput(event.target.value)}
-          />
-        </label>
-        <div className="flex flex-wrap gap-3">
+      <div className="mx-auto max-w-2xl">
+        <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">
+              Community projects · Sample discussion
+            </p>
+            <h3 className="mt-2 text-xl font-bold text-slate-950">
+              {discussionTitle}
+            </h3>
+            <p className="mt-1 text-sm text-slate-500">
+              {discussion.replies.length} replies
+            </p>
+          </div>
           <button
-            className={`${primaryButtonClassNames[accent]} ${primaryButtonShellClassNames}`}
-            disabled={!canRun || !input.trim()}
-            type="submit"
+            ref={catchUpRef}
+            type="button"
+            className={buttonClass}
+            disabled={!discussion.canSummarize}
+            title={
+              !discussion.canSummarize
+                ? 'Summarization is unavailable in this browser.'
+                : undefined
+            }
+            onClick={() => {
+              if (discussion.busy) discussion.cancel()
+              else void discussion.catchUp()
+            }}
           >
-            {summarizer.capability === 'downloadable' ||
-            summarizer.capability === 'downloading'
-              ? 'Download model and summarize'
-              : 'Summarize'}
+            {discussion.busy ? 'Cancel' : 'Catch me up'}
           </button>
-          {summarizer.request === 'running' ? (
+        </header>
+        <span role="status" className="sr-only">
+          {discussion.busy
+            ? 'Summarizing discussion…'
+            : discussion.summary
+              ? 'Summary ready.'
+              : 'Discussion ready.'}
+        </span>
+        {discussion.error ? (
+          <p role="alert" className="mb-4 text-sm text-brand-red">
+            {discussion.error}
+          </p>
+        ) : null}
+        {discussion.summary ? (
+          <section
+            aria-label="Discussion summary"
+            className={`mb-6 rounded-2xl border p-5 ${softBoxClassNames[accent]}`}
+          >
+            <header className="flex items-start justify-between gap-3">
+              <div>
+                <h4 className="font-semibold text-slate-950">At a glance</h4>
+                <p className="mt-1 text-xs text-slate-500">
+                  AI summary · {discussion.summary.replyCount} replies
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Dismiss summary"
+                onClick={() => {
+                  discussion.dismissSummary()
+                  catchUpRef.current?.focus()
+                }}
+                className="rounded px-2 py-1 text-slate-500 hover:bg-white hover:text-slate-900"
+              >
+                ×
+              </button>
+            </header>
+            {discussion.newReplyCount ? (
+              <p
+                className="mt-3 text-xs font-semibold text-slate-600"
+                role="status"
+              >
+                {discussion.newReplyCount} new{' '}
+                {discussion.newReplyCount === 1 ? 'reply' : 'replies'} since
+                this summary
+              </p>
+            ) : null}
+            <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-7 text-slate-700">
+              {discussion.summary.text}
+            </p>
+          </section>
+        ) : null}
+        <DiscussionThread replies={discussion.replies} accent={accent} />
+        <form
+          className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (!draft.trim()) return
+            discussion.addReply(draft)
+            setDraft('')
+            composerRef.current?.focus()
+          }}
+        >
+          <label>
+            <span className="sr-only">Reply</span>
+            <textarea
+              ref={composerRef}
+              className={`${textFieldClassNames} min-h-24 w-full resize-y bg-white`}
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              placeholder="Add to the discussion…"
+            />
+          </label>
+          <div className="mt-3 flex justify-end">
             <button
-              className={cancelButtonClassNames}
-              type="button"
-              onClick={summarizer.cancel}
+              type="submit"
+              className={buttonClass}
+              disabled={!draft.trim()}
             >
-              Cancel
+              Reply
             </button>
-          ) : null}
-        </div>
-      </form>
-
-      <div className="mt-5">
-        <DemoOutput
-          accent={accent}
-          request={summarizer.request}
-          output={summarizer.output}
-          error={summarizer.error}
-          emptyMessage="The short key-point summary will appear here."
-        />
+          </div>
+        </form>
       </div>
-    </DemoSection>
+    </DemoFrame>
   )
 }

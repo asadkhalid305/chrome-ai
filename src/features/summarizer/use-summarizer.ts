@@ -13,16 +13,18 @@ export function useSummarizer(adapter: SummarizerAdapter = summarizerApi) {
   })
 
   async function summarize(input: string) {
-    await session.run((summarizer, signal) =>
-      summarizer.summarize(input, {
-        // Context tells the model what kind of text it is reading and which
-        // parts matter, which is what makes a key-points summary skip the small
-        // talk. The fixed type/format/length options live in summarizer-api.ts.
+    return session.run(async (summarizer, signal) => {
+      const summary = await summarizer.summarize(input, {
+        // Context frames the discussion; it is not a guarantee of accuracy.
+        // The fixed type/format/length options stay visible in the adapter.
         context:
-          'These are informal notes from an internal product meeting. Keep decisions, owners, dates, and open questions.',
+          'This is a community project discussion. Summarize agreed decisions and next actions. Preserve owners and times, and distinguish proposals and unresolved questions from confirmed decisions.',
         signal,
-      }),
-    )
+      })
+      if (!summary.trim())
+        throw new Error('The model returned an empty summary. Try again.')
+      return summary
+    })
   }
 
   return {
