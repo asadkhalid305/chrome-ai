@@ -168,7 +168,7 @@ export function ImagePromptExample({ accent }: { accent: DemoAccent }) {
         >
           <p className="text-xs text-slate-500">AI alt text · Draft</p>
           <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-slate-700">
-            {model.output}
+            {model.output.trimEnd()}
           </p>
         </section>
       ) : null}

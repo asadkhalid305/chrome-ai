@@ -24,7 +24,8 @@ function nativeModel(
     availability?: Availability
   } = {},
 ) {
-  const prompt = options.prompt ?? vi.fn(async () => 'A blue mug on a desk.')
+  const prompt =
+    options.prompt ?? vi.fn(async () => 'A blue mug on a desk.\n\n  \n')
   const promptStreaming = vi.fn(
     () =>
       options.stream ??
@@ -129,7 +130,9 @@ describe('local image alt text', () => {
     const image = await choose(user)
     expect(create).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: 'Draft alt text' }))
-    expect(await screen.findByText('A blue mug on a desk.')).toBeVisible()
+    expect(
+      (await screen.findByText('A blue mug on a desk.')).textContent,
+    ).toBe('A blue mug on a desk.')
     expect(prompt).toHaveBeenCalledWith(
       [
         {
@@ -251,8 +254,8 @@ describe('streamed study plan', () => {
     await act(async () => stream.controller.enqueue('First '))
     expect(screen.getByText('First')).toBeVisible()
     expect(screen.getByText('AI draft · Streaming')).toBeVisible()
-    await act(async () => stream.controller.enqueue('second.'))
-    expect(screen.getByText('First second.')).toBeVisible()
+    await act(async () => stream.controller.enqueue('second.\n\n   \n'))
+    expect(screen.getByText('First second.').textContent).toBe('First second.')
     await act(async () => stream.controller.close())
     expect(await screen.findByText('AI study plan')).toBeVisible()
     expect(promptStreaming).toHaveBeenCalledWith(

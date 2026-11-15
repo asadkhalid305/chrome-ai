@@ -97,11 +97,13 @@ export function App() {
             </div>
           </nav>
 
+          {/* Anchor absolute sr-only content inside its scroll container so it
+              cannot extend the outer document beyond the viewport. */}
           <main
             aria-label={
               isDocs ? 'Chrome AI documentation' : 'Chrome AI playground'
             }
-            className={`min-h-0 flex-1 overflow-y-auto outline-none md:block ${
+            className={`relative min-h-0 flex-1 overflow-y-auto outline-none md:block ${
               isMobileNavigationOpen ? 'hidden' : 'block'
             }`}
             ref={mainRef}

@@ -362,3 +362,31 @@ Native Escape timing for the new examples, image cancellation/replacement during
 inference, cold downloads, unmount during native inference, other OSes, and screen
 readers were not independently verified live. Deterministic tests cover their
 relevant cancellation/cleanup paths. No broader compatibility claim is implied.
+
+
+## 2026-11-15 — Prompt output spacing correction
+
+Reproduced both reported gaps in desktop Chrome using the production Prompt
+page. Before the layout fix, the viewport, body, and app shell were 997 px tall,
+but document scrollHeight was 1529 px. The last absolutely positioned sr-only
+status ended at 1529 px. Main had no positioned containing block, so hidden
+statuses contributed to outer-document overflow beyond the fixed-height shell.
+Positioning main relatively reduced document scrollHeight to 997 px while its
+1594 px content remained scrollable inside main.
+
+A native streamed plan completed after the fix. The rendered output had no
+trailing whitespace, and the card bottom sat 21 px below the paragraph bottom
+(20 px padding plus border). Interior whitespace and chunk-boundary spaces are
+preserved; trimming happens only during rendering, never on the raw accumulator.
+The same rendering correction applies to comparison and image answers.
+
+At a 375×900 desktop viewport override, document scrollHeight remained 900 px
+while main's content height was 3908 px. The override was reset and a desktop
+screenshot saved outside the repo. This uses the same Chrome 156 / macOS 27.2
+environment as the earlier Prompt verification; no flags/trials changed.
+
+Typecheck, all 174 tests, build, and diff checks pass. Regression assertions feed
+trailing newlines/spaces through image and streaming output, check their exact
+rendered text, and retain the existing split-chunk spacing assertion. Existing
+navigation and accessibility behavior tests pass. Three existing WebMCP CSS
+warnings remain. Screen readers and other OSes were not rerun for this layout fix.

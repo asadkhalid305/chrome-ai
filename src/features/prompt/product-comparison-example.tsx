@@ -135,7 +135,7 @@ export function ProductComparison({ accent }: { accent: DemoAccent }) {
             </button>
           </header>
           <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-7 text-slate-700">
-            {model.answer.text}
+            {model.answer.text.trimEnd()}
           </p>
         </section>
       ) : null}

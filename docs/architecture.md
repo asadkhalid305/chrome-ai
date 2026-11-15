@@ -298,3 +298,14 @@ state. The reader lock is released and the fork destroyed in finally. Stop keeps
 partial text labeled incomplete; a new run starts fresh. Dismiss and unmount
 cannot revive output through late chunks. Per-chunk text is not a live region;
 polite status announcements report operation changes without reading every token.
+
+
+## Output spacing and scroll containment
+
+Prompt examples trim only trailing whitespace when rendering output. The raw
+stream accumulator is retained so spaces and newlines between chunks are never
+lost. Interior formatting remains visible; no Markdown/HTML parser is involved.
+The main scroll container is positioned relatively so absolutely positioned
+screen-reader-only labels/statuses are contained by it. Otherwise their static
+positions can contribute to outer-document overflow below the viewport-height
+shell, even though the visible content scrolls inside main.

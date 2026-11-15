@@ -127,7 +127,7 @@ export function StreamingPromptExample({ accent }: { accent: DemoAccent }) {
             </button>
           </header>
           <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-slate-700">
-            {model.plan.text}
+            {model.plan.text.trimEnd()}
           </p>
         </section>
       ) : null}
