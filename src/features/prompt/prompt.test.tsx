@@ -2,7 +2,7 @@ import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { PromptDemo } from './prompt-demo'
+import { ProductComparison } from './product-comparison-example'
 import {
   promptApi,
   promptModelOptions,
@@ -36,7 +36,7 @@ function setup(
   const create = vi.fn(async () => ({ clone, destroy }))
   const availability = vi.fn(async () => options.availability ?? 'available')
   vi.stubGlobal('LanguageModel', { availability, create })
-  const view = render(<PromptDemo accent="blue" />)
+  const view = render(<ProductComparison accent="blue" />)
   return {
     user: userEvent.setup(),
     prompt,
@@ -259,18 +259,14 @@ describe('grounded product comparison', () => {
   it('leaves the comparison readable without a supported model', async () => {
     const { user, create } = setup({ availability: 'unavailable' })
     await user.type(screen.getByRole('textbox'), 'What is lightest?')
-    expect(
-      screen.getByRole('button', { name: 'Ask' }),
-    ).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Ask' })).toBeDisabled()
     expect(screen.getAllByRole('article')).toHaveLength(3)
     expect(create).not.toHaveBeenCalled()
   })
   it('does not submit blank questions', async () => {
     const { user, create } = setup()
     await user.type(screen.getByRole('textbox'), '   ')
-    expect(
-      screen.getByRole('button', { name: 'Ask' }),
-    ).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Ask' })).toBeDisabled()
     expect(create).not.toHaveBeenCalled()
   })
 })

@@ -275,3 +275,26 @@ history or growing context across repeated questions. The result pairs the
 submitted question with its answer atomically, so editing a draft cannot relabel
 old output. Shared request ownership rejects late results after cancel, Dismiss,
 or cleanup. Product markup and form/focus behavior remain in presentation.
+
+
+## Prompt image and streaming examples
+
+The Prompt page composes three independent examples separated by headings and
+rules. Product comparison retains its original data and request behavior.
+Image and streaming adapters declare their own modality checks, native create
+options, and instructions. Each example owns a lazy base session through
+`useChromeAiSession` and destroys question forks in finally. No new generic AI
+controller, global session, or framework is introduced.
+
+Image selection creates only a local object URL. Its effect revokes that URL on
+replacement and unmount. File replacement/removal invalidates inference through
+the shared abort signal and clears the old result. The native prompt receives
+the selected File in an image message after the preview has loaded. PNG, JPEG,
+and WebP up to 10 MB are this example's input policy, not a Chrome-wide limit.
+
+Streaming explicitly reads `promptStreaming()` chunks in the feature hook,
+concatenates deltas, and checks abort after every read before publishing partial
+state. The reader lock is released and the fork destroyed in finally. Stop keeps
+partial text labeled incomplete; a new run starts fresh. Dismiss and unmount
+cannot revive output through late chunks. Per-chunk text is not a live region;
+polite status announcements report operation changes without reading every token.

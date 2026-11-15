@@ -309,3 +309,56 @@ OSes, and screen readers were not verified live. Base/fork destruction and late
 results after cleanup are covered by deterministic tests. System instructions do
 not guarantee factuality or prompt-injection resistance; no model-quality eval
 or compatibility claim beyond this observed environment is implied.
+
+## 2026-11-15 — Prompt image and streaming examples
+
+The same Prompt route now presents the original product comparison, Image input,
+and Streaming output with separate headings and dividers. All three use their
+production adapters with independent lazy session ownership. No model is created
+merely by mounting the page, choosing a suggestion, or selecting a local file.
+These non-preparation properties are covered by deterministic tests.
+
+### Environment and native outcomes
+
+- Desktop Chrome runtime UA: Chrome/156.0.0.0, Macintosh / MacIntel. Host:
+  macOS 27.2, build 26B123. English text input/instructions and output.
+- Separate native availability probes for text+image and text-only returned
+  `available`. No flags, trials, or extension settings were changed; the
+  pre-existing trial/flag configuration was not audited.
+- The extension file-chooser helper was blocked by its existing file-URL access
+  setting. A native macOS picker selected a previously captured application
+  screenshot instead; the extension setting was left unchanged.
+
+Selecting the local JPEG displayed a preview and enabled Draft alt text. Native
+image inference returned two sentences describing a comparison of three Harbor
+headphones and the visible specification categories. It was non-empty and
+matched the obvious subject of the screenshot. The file was passed directly to
+the local native API; no application upload endpoint or remote fetching exists.
+This is one screenshot-input observation, not a vision accuracy evaluation.
+
+The study planner visibly published text while labeled Streaming, before the
+full four-step plan completed. A first Stop attempt arrived after completion;
+a second run stopped immediately after its first partial text. The UI retained
+that text ("Here'") labeled Incomplete and returned to Build plan. Dismiss removed
+it and focused the topic input. A fresh run subsequently completed. The native
+model included Markdown markers despite the plain-text instruction; these are
+rendered literally, without HTML/Markdown interpretation.
+
+### Verification and limits
+
+Typecheck, all 174 tests, build, and diff checks pass. The existing three WebMCP
+CSS warnings remain. Focused tests cover matching modality checks/create options,
+three independent examples, no initial creation, local previews, file type/size
+validation, image-load failures, image replacement/removal and stale-result
+rejection, retry, safe output text, incremental chunk order, stopped/incomplete
+output, errors and empty streams, dismissal/focus, unmount cleanup, fork destruction,
+and released stream-reader locks. Existing comparison, routing, and documentation
+checks pass; the catalog permits additional exercises beyond the original three.
+
+The new sections were visually checked at desktop, 375×900, and 768×1000.
+Preview images fit, controls wrap, and streamed text remains readable. Temporary
+viewport overrides were reset, and a final screenshot was saved outside the repo.
+Native Escape timing for the new examples, image cancellation/replacement during
+inference, cold downloads, unmount during native inference, other OSes, and screen
+readers were not independently verified live. Deterministic tests cover their
+relevant cancellation/cleanup paths. No broader compatibility claim is implied.

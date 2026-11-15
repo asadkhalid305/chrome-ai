@@ -566,14 +566,14 @@ export const apiGuides: ApiGuide[] = [
       'Assuming requested JSON text has been validated against a schema.',
     ],
     playground:
-      'Compare three fictional headphones and ask about budget, weight, battery, or a missing detail. Product cards and the system message use the same bundled facts. Suggestions fill the composer; only Ask starts inference.',
+      'Compare three fictional headphones and ask about budget, weight, battery, or a missing detail. Product cards and the system message use the same bundled facts. Suggestions fill the composer; only Ask starts inference. Below it, a local image can produce alt text and a study planner shows streamed output with Stop.',
     observe: [
       'Specific constraints produce more inspectable answers.',
       'A fresh clone keeps earlier answers out of later questions. Compare every answer with the visible product facts.',
       'Small local models can miss constraints or invent details.',
     ],
     limitations: [
-      'The example supplies context and clones sessions, but does not expose token counters, streaming, multimodal input, or response constraints.',
+      'The page includes independent text, image, and streaming examples. It does not expose token counters, audio, or response constraints. Image availability is checked separately from text.',
       'Knowledge can be incomplete or stale; the model is not a source of truth.',
     ],
     lifecycle:
@@ -617,6 +617,29 @@ export const apiGuides: ApiGuide[] = [
         ],
         observe:
           'Each answer stays paired with its submitted question. Earlier answers are not sent into the next fork. Cancel keeps the last result; Dismiss removes it and focuses the composer.',
+      },
+      {
+        title: 'Draft alt text from a local image',
+        goal: 'See an image message alongside a text instruction.',
+        setup:
+          'Choose a PNG, JPEG, or WebP image up to 10 MB in the Image input section, then select Draft alt text.',
+        fields: [],
+        observe:
+          'Selection only previews the file. Inference starts explicitly and runs locally in supported Chrome. Replacing or removing the image cancels old work. Check the generated description against the photo.',
+      },
+      {
+        title: 'Watch a plan arrive in chunks',
+        goal: 'See promptStreaming publish partial output before completion.',
+        setup:
+          'Choose Build plan in the Streaming output section. Try Stop, Escape, and Dismiss study plan.',
+        fields: [
+          {
+            label: 'Study topic and time budget',
+            value: 'Learn CSS Grid in 30 minutes',
+          },
+        ],
+        observe:
+          'Chunks append to one draft. Stop keeps incomplete text; a new run starts fresh. Changing the input does not relabel an older result, and late chunks cannot reopen a dismissed plan.',
       },
     ],
     sources: [

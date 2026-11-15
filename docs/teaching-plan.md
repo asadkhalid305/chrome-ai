@@ -80,8 +80,12 @@ Each question clones an untouched base session so answers remain independent;
 the fork is destroyed in a finally block. The base is reused until unmount.
 Cancel or Escape preserves the last completed question/answer; Dismiss cancels
 pending work and returns focus to the composer. Grounding is an instruction,
-not a correctness guarantee. Token counters, multimodal input, streaming, and
-schema-constrained output remain follow-up lessons.
+not a correctness guarantee. Image and streaming are practical extensions on the same page, separated by
+headings and dividers. The image example drafts alt text from a local file,
+checks image capability separately, and keeps previewing independent of inference.
+The streaming example builds a study plan progressively with Stop preserving
+incomplete output. Each owns and cleans up its own model session. Token counters
+and schema-constrained output remain follow-up lessons.
 
 ### Lesson 5: Writer
 

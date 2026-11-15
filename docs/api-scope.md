@@ -112,3 +112,14 @@ use; the shared lifecycle owns the base and abort signal. No sampling trial,
 retrieval service, browser search, remote inference, or structured-output parser
 is added. Supplied context does not guarantee factual answers or prompt-injection
 resistance. Existing status claims for other APIs are unchanged.
+
+
+### Prompt image/streaming extension (reviewed 2026-11-15)
+
+The same official Prompt guide documents image Blob/File messages and streamed
+text via `promptStreaming()`. Image availability and creation declare text plus
+image input; the other examples remain text-only. Creation stays user-activated.
+Streaming appends returned text chunks; Stop passes abort through to the native
+operation, and partial results are explicitly incomplete. This extends Prompt
+only, with no additional modality/trial changes for other APIs. Native capability
+checks remain authoritative; text availability does not imply image availability.

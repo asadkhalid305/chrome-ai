@@ -14,14 +14,14 @@ afterEach(() => {
 })
 
 describe('documentation catalog', () => {
-  it('provides sources and exactly three exercises for every runnable guide', () => {
+  it('provides sources and at least three exercises for every runnable guide', () => {
     const runnableGuides = apiGuides.filter((guide) => guide.demoId)
 
     expect(runnableGuides).toHaveLength(9)
     for (const guide of apiGuides) {
       expect(guide.reviewedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/)
       expect(guide.sources.length).toBeGreaterThan(0)
-      if (guide.demoId) expect(guide.exercises).toHaveLength(3)
+      if (guide.demoId) expect(guide.exercises.length).toBeGreaterThanOrEqual(3)
     }
   })
 
