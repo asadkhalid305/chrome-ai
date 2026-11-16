@@ -151,3 +151,86 @@ it('reports preparation progress and clears it on cancel', async () => {
     await preparation
   })
 })
+
+it('keeps a live request running when explicit preparation reuses its session', async () => {
+  const operation = deferred<string>()
+  const create = vi.fn(async () => ({ destroy: vi.fn() }))
+  const { result } = renderHook(() =>
+    useChromeAiSession({ availability: async () => 'available', create }),
+  )
+  let run!: Promise<unknown>
+  await act(async () => {
+    run = result.current.run(() => operation.promise)
+  })
+  expect(result.current.state.request).toBe('running')
+  await act(async () => {
+    expect(await result.current.prepareSession()).toBe(true)
+  })
+  expect(create).toHaveBeenCalledOnce()
+  expect(result.current.state.request).toBe('running')
+  await act(async () => {
+    operation.resolve('Complete')
+    await run
+  })
+  expect(result.current.state.request).toBe('success')
+})
+
+it('clears download progress when creation fails', async () => {
+  const creation = deferred<{ destroy(): void }>()
+  let progress!: (value: number) => void
+  const { result } = renderHook(() =>
+    useChromeAiSession({
+      availability: async () => 'downloadable',
+      create: (onProgress) => {
+        progress = onProgress
+        return creation.promise
+      },
+    }),
+  )
+  let preparation!: Promise<boolean>
+  act(() => {
+    preparation = result.current.prepareSession()
+  })
+  act(() => progress(0.5))
+  await act(async () => {
+    creation.reject(new Error('Download failed'))
+    expect(await preparation).toBe(false)
+  })
+  expect(result.current.state.capability).toBe('error')
+  expect(result.current.state.downloadProgress).toBeNull()
+})
+
+it('clears old progress on configuration change and ignores late old progress', async () => {
+  const creation = deferred<{ destroy(): void }>()
+  let progress!: (value: number) => void
+  const { result, rerender } = renderHook(
+    ({ pair }) =>
+      useChromeAiSession({
+        resetKey: pair,
+        availability: async () =>
+          pair === 'old' ? 'downloadable' : 'unavailable',
+        create: (onProgress) => {
+          progress = onProgress
+          return creation.promise
+        },
+      }),
+    { initialProps: { pair: 'old' } },
+  )
+  let preparation!: Promise<boolean>
+  act(() => {
+    preparation = result.current.prepareSession()
+  })
+  act(() => progress(0.5))
+  rerender({ pair: 'new' })
+  await waitFor(() =>
+    expect(result.current.state.capability).toBe('unavailable'),
+  )
+  act(() => progress(0.9))
+  expect(result.current.state.downloadProgress).toBeNull()
+  const destroy = vi.fn()
+  await act(async () => {
+    creation.resolve({ destroy })
+    expect(await preparation).toBe(false)
+  })
+  expect(destroy).toHaveBeenCalledOnce()
+})

@@ -64,6 +64,7 @@ export function useChromeAiSession<
     // On mount these are already the initial values. They matter when
     // `resetKey` changes, because that means a different model.
     setCapability('checking')
+    setDownloadProgress(null)
     setRequest('idle')
     setResult(null)
     setError(null)
@@ -159,6 +160,7 @@ export function useChromeAiSession<
           throw reason
         }
         setCapability('error')
+        setDownloadProgress(null)
         setError(errorMessage(reason))
         throw reason
       }
@@ -184,7 +186,12 @@ export function useChromeAiSession<
       current && !current.signal.aborted ? current : new AbortController()
     explicitPreparationRef.current = controller
     setError(null)
-    setRequest('idle')
+    // Preparing a cached session must not hide an operation still using it.
+    if (
+      !requestControllerRef.current ||
+      requestControllerRef.current.signal.aborted
+    )
+      setRequest('idle')
     try {
       await prepare(controller.signal)
       return lifecycleRef.current === lifecycle && !controller.signal.aborted
