@@ -388,5 +388,22 @@ Chrome 156 dispatches toolactivated/toolcancel on document.modelContext. The
 adapter captures that target for subscription/cleanup and falls back to window
 only for older trials. The hook filters unrelated tool names. There is no model
 session or generic AI hook here. Removing the form unregisters the declarative
-tool; component-local requests disappear on unmount and reload. The imperative
-example retains its current implementation for a later separate commit.
+tool; component-local requests disappear on unmount and reload. No imperative
+registration is needed for the annotated form.
+
+## Imperative packing checklist
+
+The feature registers three explicit tool contracts through its browser adapter.
+The hook owns the local checklist and the commands shared by people and agents;
+the component owns its form, checkboxes, and minimal status. A command-updated ref
+keeps registered callbacks current even before a React render, while state drives
+the visible list. Commands never mutate the existing snapshot or perform effects
+inside a React state updater.
+
+Registration uses one AbortController, rolls back partial failure, and aborts on
+unmount. Every execute callback also checks registration lifetime and the native
+invocation signal: modern Chrome unregistering does not cancel in-flight calls.
+These actions finish synchronously, so cancellation does not undo completed work.
+Input validation and tool contracts stay local to this slice; no model-session
+hook or general tool framework is introduced. All item names render as text and
+all returned user text has untrustedContentHint enabled.

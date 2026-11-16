@@ -8,184 +8,262 @@ import {
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-
+import { StrictMode } from 'react'
+import { useWebmcpImperative } from './use-webmcp-imperative'
 import {
-  IMPERATIVE_TOOL_CONTRACT,
-  useWebmcpImperative,
-} from './use-webmcp-imperative'
-import type { WebmcpImperativeAdapter } from './webmcp-imperative-api'
+  webmcpImperativeApi,
+  type WebmcpImperativeAdapter,
+} from './webmcp-imperative-api'
 import { WebmcpImperativeDemo } from './webmcp-imperative-demo'
 
 afterEach(() => {
   cleanup()
+  vi.restoreAllMocks()
 })
-
-// A controllable fake adapter: it captures the spec and signal handed to
-// `registerTool` so a test can invoke `execute()` as if the browser had routed
-// an agent call, and can assert the signal was aborted on unmount.
-function createFakeAdapter(isSupported: boolean) {
-  const registerTool = vi.fn<WebmcpImperativeAdapter['registerTool']>()
-  let capturedSpec: WebmcpToolSpec | null = null
-  let capturedSignal: AbortSignal | null = null
-  registerTool.mockImplementation(async (spec, signal) => {
-    capturedSpec = spec
-    capturedSignal = signal
-  })
+function fakeAdapter(supported = true) {
+  const tools: WebmcpToolSpec[] = []
+  const signals: AbortSignal[] = []
+  const registerTool = vi.fn(
+    async (tool: WebmcpToolSpec, signal: AbortSignal) => {
+      tools.push(tool)
+      signals.push(signal)
+    },
+  )
   const adapter: WebmcpImperativeAdapter = {
-    isSupported: () => isSupported,
+    isSupported: () => supported,
     registerTool,
   }
   return {
     adapter,
     registerTool,
-    getSpec: () => capturedSpec,
-    getSignal: () => capturedSignal,
+    tools,
+    signals,
+    call: (name: string, input: unknown, signal?: AbortSignal) =>
+      tools
+        .find((tool) => tool.name === name)!
+        .execute(input, signal ? { signal } : undefined),
   }
 }
+async function setup() {
+  const fake = fakeAdapter()
+  const hook = renderHook(() => useWebmcpImperative(fake.adapter))
+  await waitFor(() => expect(hook.result.current.support).toBe('supported'))
+  return { ...fake, ...hook }
+}
 
-describe('useWebmcpImperative', () => {
-  it('registers the tool with its full contract when the API is available', async () => {
-    const fake = createFakeAdapter(true)
-    renderHook(() => useWebmcpImperative(fake.adapter))
-
-    await waitFor(() => expect(fake.registerTool).toHaveBeenCalledOnce())
-
-    const spec = fake.getSpec()
-    expect(spec?.name).toBe(IMPERATIVE_TOOL_CONTRACT.name)
-    expect(spec?.description).toBe(IMPERATIVE_TOOL_CONTRACT.description)
-    expect(spec?.inputSchema).toEqual(IMPERATIVE_TOOL_CONTRACT.inputSchema)
-    expect(spec?.annotations).toEqual({
-      readOnlyHint: false,
-      untrustedContentHint: false,
+describe('packing tools', () => {
+  it('registers three explicit contracts once and unregisters all on cleanup', async () => {
+    const fake = await setup()
+    expect(fake.tools.map((tool) => tool.name)).toEqual([
+      'listPackingItems',
+      'addPackingItem',
+      'setPackingItemPacked',
+    ])
+    expect(fake.tools[0]?.annotations).toEqual({
+      readOnlyHint: true,
+      untrustedContentHint: true,
     })
+    expect(fake.tools[1]?.inputSchema).toMatchObject({
+      required: ['name'],
+      additionalProperties: false,
+    })
+    act(() => {
+      fake.result.current.addFromPerson('Sunglasses')
+    })
+    expect(fake.registerTool).toHaveBeenCalledTimes(3)
+    fake.unmount()
+    expect(fake.signals.every((signal) => signal.aborted)).toBe(true)
+    await expect(
+      fake.call('addPackingItem', { name: 'Late item' }),
+    ).rejects.toMatchObject({ name: 'AbortError' })
   })
-
-  it('skips registration and reports unavailable when the API is absent', async () => {
-    const fake = createFakeAdapter(false)
-    const { result } = renderHook(() => useWebmcpImperative(fake.adapter))
-
-    await waitFor(() => expect(result.current.support).toBe('unavailable'))
-    expect(fake.registerTool).not.toHaveBeenCalled()
-  })
-
-  it('aborts the registration signal on unmount so the tool is unregistered', async () => {
-    const fake = createFakeAdapter(true)
-    const { unmount } = renderHook(() => useWebmcpImperative(fake.adapter))
-
-    await waitFor(() => expect(fake.getSignal()).not.toBeNull())
-    expect(fake.getSignal()?.aborted).toBe(false)
-
-    unmount()
-    expect(fake.getSignal()?.aborted).toBe(true)
-  })
-
-  it('adds a todo, records success, and returns a confirmation when execute is called', async () => {
-    const fake = createFakeAdapter(true)
-    const { result } = renderHook(() => useWebmcpImperative(fake.adapter))
-    await waitFor(() => expect(fake.getSpec()).not.toBeNull())
-
-    let returned: unknown
+  it('reads the latest human and agent changes, including commands before a render', async () => {
+    const fake = await setup()
     await act(async () => {
-      returned = await fake.getSpec()!.execute({ text: 'Buy milk' })
-    })
-
-    expect(returned).toBe('Added to-do: "Buy milk".')
-    expect(result.current.todos).toHaveLength(1)
-    expect(result.current.todos[0]).toMatchObject({
-      text: 'Buy milk',
-      source: 'agent',
-    })
-    expect(result.current.activity).toBe('success')
-    expect(result.current.lastResult).toBe('Added to-do: "Buy milk".')
-    expect(result.current.lastError).toBeNull()
-  })
-
-  it('rejects malformed agent input with a clear error and does not touch the list', async () => {
-    const fake = createFakeAdapter(true)
-    const { result } = renderHook(() => useWebmcpImperative(fake.adapter))
-    await waitFor(() => expect(fake.getSpec()).not.toBeNull())
-
-    await act(async () => {
-      await expect(fake.getSpec()!.execute({ text: '   ' })).rejects.toThrow(
-        /non-empty "text" string/,
+      fake.result.current.addFromPerson('Sunglasses')
+      const added = JSON.parse(
+        (await fake.call('addPackingItem', { name: '  Notebook  ' })) as string,
       )
-    })
-
-    expect(result.current.todos).toHaveLength(0)
-    expect(result.current.activity).toBe('error')
-    expect(result.current.lastError).toMatch(/non-empty "text" string/)
-
-    await act(async () => {
-      await expect(fake.getSpec()!.execute({ nope: 1 })).rejects.toThrow(
-        /"text" string field/,
+      await fake.call('setPackingItemPacked', {
+        id: added.item.id,
+        packed: true,
+      })
+      const listed = JSON.parse(
+        (await fake.call('listPackingItems', {})) as string,
       )
+      expect(listed.items).toHaveLength(5)
+      expect(listed.items[4]).toMatchObject({
+        name: 'Notebook',
+        packed: true,
+        source: 'assistant',
+      })
     })
-
-    expect(result.current.todos).toHaveLength(0)
+    expect(fake.result.current.items[4]?.packed).toBe(true)
+    expect(fake.result.current.notice).toBe(
+      'Assistant read the current packing list.',
+    )
   })
-
-  it('surfaces registration failures as the error activity', async () => {
-    const fake = createFakeAdapter(true)
-    fake.registerTool.mockImplementationOnce(async () => {
-      throw new Error('Permissions policy blocked WebMCP.')
+  it('makes repeated additions and packed-state requests idempotent', async () => {
+    const fake = await setup()
+    await act(async () => {
+      const one = JSON.parse(
+        (await fake.call('addPackingItem', { name: 'Jacket' })) as string,
+      )
+      const two = JSON.parse(
+        (await fake.call('addPackingItem', { name: ' jacket ' })) as string,
+      )
+      expect(two.item.id).toBe(one.item.id)
+      expect(two.added).toBe(false)
+      await fake.call('setPackingItemPacked', {
+        id: one.item.id,
+        packed: true,
+      })
+      await fake.call('setPackingItemPacked', {
+        id: one.item.id,
+        packed: true,
+      })
     })
-
-    const { result } = renderHook(() => useWebmcpImperative(fake.adapter))
-
-    await waitFor(() => expect(result.current.activity).toBe('error'))
-    expect(result.current.lastError).toBe('Permissions policy blocked WebMCP.')
+    expect(fake.result.current.items).toHaveLength(4)
+    act(() => fake.result.current.setFromPerson('pack-4', false))
+    expect(fake.result.current.items[3]?.packed).toBe(false)
   })
-
-  it('lets a person add and remove items independently of any tool call', () => {
-    const fake = createFakeAdapter(false)
-    const { result } = renderHook(() => useWebmcpImperative(fake.adapter))
-
-    act(() => result.current.addFromPerson('Write release notes'))
-    act(() => result.current.addFromPerson('   '))
-
-    expect(result.current.todos).toHaveLength(1)
-    expect(result.current.todos[0]).toMatchObject({
-      text: 'Write release notes',
-      source: 'person',
+  it.each([
+    ['addPackingItem', null],
+    ['addPackingItem', []],
+    ['addPackingItem', {}],
+    ['addPackingItem', { name: '   ' }],
+    ['addPackingItem', { name: 'x'.repeat(81) }],
+    ['addPackingItem', { name: 'Hat', extra: true }],
+    ['listPackingItems', { extra: true }],
+    ['setPackingItemPacked', { id: 'missing', packed: true }],
+    ['setPackingItemPacked', { id: 'pack-1', packed: 'true' }],
+    ['setPackingItemPacked', { id: 'pack-1' }],
+  ])(
+    'rejects invalid input for %s without changing the list',
+    async (name, input) => {
+      const fake = await setup()
+      await act(async () => {
+        await expect(fake.call(name, input)).rejects.toThrow()
+      })
+      expect(fake.result.current.items).toHaveLength(3)
+      expect(fake.result.current.items[0]?.packed).toBe(false)
+      expect(fake.result.current.error).toBeTruthy()
+    },
+  )
+  it('rejects an already canceled invocation without mutation', async () => {
+    const fake = await setup()
+    const controller = new AbortController()
+    controller.abort()
+    await expect(
+      fake.call('addPackingItem', { name: 'Hat' }, controller.signal),
+    ).rejects.toMatchObject({ name: 'AbortError' })
+    expect(fake.result.current.items).toHaveLength(3)
+  })
+  it('caps the list and permits reading after validation errors', async () => {
+    const fake = await setup()
+    await act(async () => {
+      for (let index = 0; index < 37; index++)
+        await fake.call('addPackingItem', { name: `Item ${index}` })
+      await expect(
+        fake.call('addPackingItem', { name: 'Overflow' }),
+      ).rejects.toThrow('40 items')
+      const list = JSON.parse(
+        (await fake.call('listPackingItems', {})) as string,
+      )
+      expect(list.items).toHaveLength(40)
     })
-
-    act(() => result.current.remove(result.current.todos[0].id))
-    expect(result.current.todos).toHaveLength(0)
+    expect(fake.result.current.error).toBeNull()
+  })
+  it('rolls back partial registration and stops late creation after unmount', async () => {
+    const fake = fakeAdapter()
+    fake.registerTool
+      .mockImplementationOnce(async (tool, signal) => {
+        fake.tools.push(tool)
+        fake.signals.push(signal)
+      })
+      .mockRejectedValueOnce(new Error('Policy blocked tools'))
+    const hook = renderHook(() => useWebmcpImperative(fake.adapter))
+    await waitFor(() =>
+      expect(hook.result.current.error).toBe('Policy blocked tools'),
+    )
+    expect(hook.result.current.support).toBe('unavailable')
+    expect(fake.registerTool).toHaveBeenCalledTimes(2)
+    expect(fake.signals[0]?.aborted).toBe(true)
+    await expect(fake.call('listPackingItems', {})).rejects.toMatchObject({
+      name: 'AbortError',
+    })
+    const late = fakeAdapter()
+    let finish!: () => void
+    late.registerTool.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve
+        }),
+    )
+    const pending = renderHook(() => useWebmcpImperative(late.adapter))
+    pending.unmount()
+    await act(async () => finish())
+    expect(late.registerTool).toHaveBeenCalledOnce()
+  })
+  it('survives StrictMode cleanup and re-registration', async () => {
+    const fake = fakeAdapter()
+    const hook = renderHook(() => useWebmcpImperative(fake.adapter), {
+      wrapper: StrictMode,
+    })
+    await waitFor(() => expect(hook.result.current.support).toBe('supported'))
+    expect(fake.signals[0]?.aborted).toBe(true)
+    expect(fake.signals.at(-1)?.aborted).toBe(false)
+    hook.unmount()
+    expect(fake.signals.every((signal) => signal.aborted)).toBe(true)
   })
 })
 
-describe('WebmcpImperativeDemo', () => {
-  it('lets a person add and clear items without an agent', async () => {
+describe('packing interface', () => {
+  it('works without WebMCP, adds items, and marks them packed using keyboard', async () => {
     const user = userEvent.setup()
-    render(<WebmcpImperativeDemo accent="red" />)
-
-    await user.type(
-      screen.getByRole('textbox', { name: 'New task' }),
-      'Draft the release notes',
-    )
-    await user.click(screen.getByRole('button', { name: 'Add task' }))
-
-    expect(screen.getByText('Draft the release notes')).toBeVisible()
-    expect(screen.getByText('To-do list (1)')).toBeVisible()
-
-    await user.click(screen.getByRole('button', { name: 'Clear list' }))
-    expect(screen.getByText('To-do list (0)')).toBeVisible()
-  })
-
-  it('renders the exact tool contract the hook registers', () => {
-    render(<WebmcpImperativeDemo accent="red" />)
-
-    // The tool name is intentionally referenced in multiple places (agent
-    // card, empty-list hint, idle activity copy) so the reader can trace it.
-    // The description and schema each appear exactly once, inside the agent
-    // card, which is where the contract itself lives.
+    render(<WebmcpImperativeDemo accent="blue" />)
     expect(
-      screen.getAllByText(IMPERATIVE_TOOL_CONTRACT.name).length,
-    ).toBeGreaterThanOrEqual(1)
-    expect(screen.getByText(IMPERATIVE_TOOL_CONTRACT.description)).toBeVisible()
-
-    const schemaBlock = screen.getByText(/"required"/)
-    expect(schemaBlock.textContent).toContain('"text"')
-    expect(schemaBlock.textContent).toContain('"additionalProperties": false')
+      await screen.findByText(/Assistant tools are unavailable/),
+    ).toBeVisible()
+    await user.type(screen.getByRole('textbox'), 'Sunglasses')
+    await user.click(screen.getByRole('button', { name: 'Add item' }))
+    expect(screen.getByRole('textbox')).toHaveValue('')
+    const checkbox = screen.getByRole('checkbox', { name: 'Sunglasses' })
+    checkbox.focus()
+    await user.keyboard(' ')
+    expect(checkbox).toBeChecked()
+    expect(screen.getByText('2 of 4 packed')).toBeVisible()
+  })
+  it('keeps whitespace validation visible and renders user text safely', async () => {
+    const user = userEvent.setup()
+    render(<WebmcpImperativeDemo accent="blue" />)
+    await user.type(screen.getByRole('textbox'), '   ')
+    await user.click(screen.getByRole('button', { name: 'Add item' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('1–80 characters')
+    await user.clear(screen.getByRole('textbox'))
+    await user.type(screen.getByRole('textbox'), '<img src=x onerror=alert(1)>')
+    await user.click(screen.getByRole('button', { name: 'Add item' }))
+    expect(screen.getByText('<img src=x onerror=alert(1)>')).toBeVisible()
+    expect(document.querySelector('img')).toBeNull()
+  })
+  it('renders native-adapter actions in the same checklist', async () => {
+    const fake = fakeAdapter()
+    vi.spyOn(webmcpImperativeApi, 'isSupported').mockReturnValue(true)
+    vi.spyOn(webmcpImperativeApi, 'registerTool').mockImplementation(
+      fake.registerTool,
+    )
+    render(<WebmcpImperativeDemo accent="blue" />)
+    await waitFor(() => expect(fake.tools).toHaveLength(3))
+    await act(async () => {
+      await fake.call('addPackingItem', { name: 'Notebook' })
+    })
+    expect(screen.getByRole('checkbox', { name: 'Notebook' })).not.toBeChecked()
+    await act(async () => {
+      await fake.call('setPackingItemPacked', { id: 'pack-4', packed: true })
+    })
+    expect(screen.getByRole('checkbox', { name: 'Notebook' })).toBeChecked()
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Assistant marked Notebook packed.',
+    )
   })
 })

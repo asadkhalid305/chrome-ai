@@ -38,7 +38,7 @@ Status labels below are a reviewed snapshot, not permanent compatibility claims.
 | Rewriter | Developer trial | Transform existing text by tone or length | Review message tone/length suggestions with Apply and Undo |
 | Proofreader | Developer trial | Corrections as character ranges in the submitted text | Inspect underlined suggestions in a local café review |
 | WebMCP Declarative | Origin trial from Chrome 149 | Expose semantic HTML forms as tools for browser agents | Prepare and review a local repair request through a visible form |
-| WebMCP Imperative | Origin trial from Chrome 149 | Register schema-driven JavaScript tools for browser agents | Register and execute a local state-management tool |
+| WebMCP Imperative | Origin trial from Chrome 149 | Register schema-driven JavaScript tools for browser agents | Read and update a local weekend packing checklist |
 
 Chrome's Proofreader implementation returns correction ranges and replacements only. The official API page records the explainer's `includeCorrectionTypes` and `includeCorrectionExplanation` options as unsupported, so a correction carries no category or explanation today (checked 2026-07-28). The documentation records this limitation; the hover box shows the returned replacement without inventing an explanation.
 
@@ -176,3 +176,14 @@ local queue confirmation after preventDefault. Chrome 156+ uses
 only as an older-trial fallback. Removing the form unregisters the tool.
 Existing app flags, browser permissions, and deployment headers are preserved.
 No inference session, remote service, trial registration, or publication is added.
+
+## Imperative packing checklist (reviewed 2026-11-16)
+
+Rechecked the [official imperative guide](https://developer.chrome.com/docs/ai/webmcp/imperative-api).
+Keep registerTool with an AbortSignal, explicit schemas, and execute callbacks
+visible in this slice. Native invocation cancellation is supplied as execute's
+second argument, `{ signal }`. Modern unregistering does not cancel in-flight
+executions, so retained callbacks also guard their feature lifetime. readOnlyHint
+marks the list operation, while all three tools use untrustedContentHint because
+results include user-supplied item names. No cross-origin exposure or additional
+browser permissions are requested. App visibility and deployment setup stay as-is.

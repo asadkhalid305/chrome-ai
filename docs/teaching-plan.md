@@ -140,6 +140,14 @@ target while retaining compatibility with older window-dispatching trials.
 
 Teach `document.modelContext`, explicit tool schemas, execution, cleanup, permissions, and user-visible side effects. Keep this track separate from built-in model inference: WebMCP exposes website capabilities to browser agents; it does not itself run a Chrome AI model.
 
+The practical example is a weekend packing checklist. People add items and
+check them off; listPackingItems, addPackingItem, and setPackingItemPacked expose
+the same state and commands to agents. Read before writing to obtain current ids.
+Repeated names reuse an item and explicit packed booleans make retries predictable.
+Tool input is validated beyond JSON Schema, output marks user text as untrusted,
+and mount cleanup unregisters all three tools. No travel booking, purchases,
+persistence, or model inference is involved.
+
 #### WebMCP track visibility (feature flag)
 
 The WebMCP track (Lessons 8 and 9) is appended after the core lessons by

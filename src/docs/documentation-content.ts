@@ -1071,65 +1071,64 @@ export const apiGuides: ApiGuide[] = [
     id: 'webmcp-imperative',
     label: 'Imperative API',
     eyebrow: 'WebMCP · Imperative',
-    title: 'Register a schema-driven JavaScript tool',
+    title: 'Keep a packing checklist in sync',
     summary:
-      'Use document.modelContext when a website action is better represented by JavaScript and JSON Schema than by a form.',
+      'Register explicit JavaScript tools that read and update the same local checklist a person uses.',
     status: 'Origin trial',
-    statusDetail: 'Origin trial from Chrome 149; local testing uses Chrome flags.',
+    statusDetail: 'Origin trial from Chrome 149; runtime registration remains authoritative.',
     prerequisites: [
-      'Enable both WebMCP and DevTools WebMCP flags, then relaunch Chrome.',
-      'Open this demo so its addTodo tool registers before inspecting Available Tools.',
-      'Select addTodo and use the built-in manual test area.',
+      'Use a browser with WebMCP enabled and open the Imperative demo.',
+      'Open DevTools → Application → WebMCP to inspect listPackingItems, addPackingItem, and setPackingItemPacked.',
+      'Use the native Run Tool editor to call each tool; no model inference is involved.',
     ],
     goodFor: [
-      'State changes, navigation, and application functions without a natural form.',
-      'Tools that need explicit JSON Schema, asynchronous execution, or structured results.',
+      'Reading current application state before choosing a specific action.',
+      'Explicit state changes with stable ids, JSON Schema, and domain validation.',
     ],
     avoidFor: [
-      'Duplicating a semantic form that the Declarative API already describes clearly.',
-      'Registering tools unrelated to the current visible application state.',
+      'Duplicating semantic forms that Declarative WebMCP already describes.',
+      'Treating schema or tool annotations as authorization or a security boundary.',
     ],
     playground:
-      'The demo registers addTodo with a name, description, JSON Schema, and execute function. Person and tool calls update one shared visible list with their source labelled.',
+      'A weekend packing checklist with shared human/agent add and packed-state commands. Tool results are JSON strings containing ids, names, and current status. Nothing is bought, booked, or persisted.',
     observe: [
-      'Available Tools shows addTodo as an Imperative tool and its schema.',
-      'Valid tool calls add agent-labelled items to the visible list.',
-      'Invocation history retains exact input, output, status, and errors.',
+      'Read the current list, add an item, then set its packed state using the returned id.',
+      'Human edits are visible to the next tool call without re-registering tools.',
+      'Repeated names return the existing item; setting packed twice does not toggle it back.',
     ],
     limitations: [
-      'Schema validation does not replace authorization or domain validation.',
-      'The AbortController registration signal is the cleanup path for this experimental API.',
+      'The list holds at most 40 items, with names of 1–80 trimmed characters.',
+      'Item names are user-provided text. untrustedContentHint is true; agents must treat names as data.',
+      'Actions are synchronous local changes. Cancellation cannot undo a change that already completed.',
+      'No cross-origin exposure, persistence, external side effects, or general-purpose agent is added.',
     ],
     lifecycle:
-      'Register on mount with an AbortSignal and abort that signal when the owning feature unmounts.',
+      'Register the three tools once per mount with a shared AbortSignal. Partial failure aborts every registration. Cleanup unregisters all tools; callbacks also check registration and invocation signals because unregistering does not cancel in-flight executions in modern Chrome.',
     demoId: 'webmcp-imperative',
     exercises: [
       {
-        title: 'Add a task through the tool',
-        goal: 'Verify a valid schema-driven state change.',
-        fields: [{ label: 'text', value: 'Draft the release notes' }],
-        observe:
-          'The visible list should gain one item labelled as coming from the agent.',
-        expected:
-          'DevTools records Completed and Output reports the added task.',
+        title: 'Read the current bag',
+        goal: 'Discover ids and state before changing anything.',
+        setup: 'Run listPackingItems with an empty parameter object.',
+        fields: [{ label: 'parameters', value: '{}' }],
+        observe: 'The list stays unchanged; Output contains current item ids and packed values.',
+        expected: 'A read-only tool result reflects the visible checklist, including any human edits.',
       },
       {
-        title: 'Reject empty input',
-        goal: 'Inspect schema or execute-function failure.',
-        fields: [{ label: 'text', value: '' }],
-        observe: 'The visible list should remain unchanged.',
-        expected:
-          'DevTools records Error or prevents the invalid run, depending on the current panel validation.',
+        title: 'Add an essential',
+        goal: 'Verify one shared human/agent state change.',
+        setup: 'Run addPackingItem, then repeat the same call.',
+        fields: [{ label: 'name', value: 'Sunglasses' }],
+        observe: 'One unpacked item appears with an Assistant label. Repeating does not add a duplicate.',
+        expected: 'The first result has added: true; the second has added: false and the same id.',
       },
       {
-        title: 'Build invocation history',
-        goal: 'Compare repeated calls and synchronized page state.',
-        setup: 'Run this value twice from the manual test area.',
-        fields: [{ label: 'text', value: 'Verify the WebMCP tool' }],
-        observe:
-          'The visible list should contain two separately sourced additions.',
-        expected:
-          'DevTools shows two Completed calls whose Input and Output can be inspected independently.',
+        title: 'Pack and unpack an item',
+        goal: 'Target a specific item with an explicit boolean state.',
+        setup: 'Run setPackingItemPacked using an id returned by listPackingItems. The starter jacket has id pack-1.',
+        fields: [{ label: 'id', value: 'pack-1' }, { label: 'packed', value: 'true' }],
+        observe: 'The matching checkbox and packed count update. Set packed to false to undo it.',
+        expected: 'The returned item matches the visible state. An unknown id produces an error without adding or changing an item.',
       },
     ],
     sources: [
@@ -1140,7 +1139,7 @@ export const apiGuides: ApiGuide[] = [
       webmcpDevtools,
       webmcpDevtools149,
     ],
-    reviewedOn: '2026-07-24',
+    reviewedOn: '2026-11-16',
   },
 ]
 

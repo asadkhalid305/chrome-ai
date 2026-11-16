@@ -586,3 +586,44 @@ the fixture establishes the respondWith promise contents only. The native schema
 constraints/enum, invalid native calls, removal from Available Tools on tab switch,
 keyboard-only navigation, screen readers, other browsers, and other OSes were not
 independently checked live. No inference or model-download claim applies to WebMCP.
+
+## Imperative packing checklist — 2026-11-16
+
+### Environment and human workflow
+
+Desktop Chrome 156.0.8078.80 (arm64), macOS 27.2 (26B123), using the available
+automated Chrome profile. Local Vite ran at 127.0.0.1:5175 with a process-only
+VITE_WEBMCP=true override; no environment file, browser flag, permission, or trial
+configuration was changed. Native inspection reported
+`typeof document.modelContext?.registerTool === 'undefined'`. The page correctly
+showed the unsupported assistant-tools message while keeping the checklist usable.
+
+Adding Sunglasses created one unchecked entry and changed the count from 1 of 3
+to 1 of 4 packed. Clicking its checkbox and pressing Space toggled it in both
+directions; another Space left it checked with 2 of 4 packed. Adding
+“ sunglasses ” returned an already-on-list notice and kept four items. The editor
+cleared after a successful addition. These checks used the actual interface and
+production adapter, without fabricated tool invocation.
+
+DevTools responsive mode at 375×900 showed readable controls and list rows with
+the Add item button wrapping below the input. At 768×1000, native inspection
+reported both innerWidth and document scrollWidth as 768. Temporary device
+emulation was disabled and DevTools closed afterward. A desktop screenshot was
+saved outside the repository. The console's sole observed error was a missing
+favicon.ico (404), alongside normal Vite/React development messages.
+
+### Automated results and remaining acceptance
+
+Typecheck, 233 tests, production build, and diff checks passed. Three existing
+WebMCP CSS warnings remain. Deterministic tools cover three explicit schemas,
+read-only/untrusted annotations, fresh state before a render, human/agent
+synchronization, duplicate additions, idempotent packed-state updates, invalid
+objects/fields/types/ids/lengths, list capacity, canceled calls, partial
+registration rollback, unmount/late creation, StrictMode, keyboard checkboxes,
+unsupported editing, and rendering submitted text safely.
+
+Native registration, discovery, returned output, schema rejection, cancellation,
+and removal on tab switch remain pending in a WebMCP-enabled browser. Fixture
+success is not evidence of native execution support. Screen readers and other
+operating systems were not tested. Actions are immediate local changes; there is
+no long-running execution or inference/download workflow to exercise.

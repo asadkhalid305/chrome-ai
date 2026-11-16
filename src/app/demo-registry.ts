@@ -69,6 +69,7 @@ const webmcpDemos: DemoDefinition[] = [
   },
   {
     id: 'webmcp-imperative',
+    presentation: 'practical',
     label: 'Imperative API',
     component: WebmcpImperativeDemo,
     track: 'webmcp',

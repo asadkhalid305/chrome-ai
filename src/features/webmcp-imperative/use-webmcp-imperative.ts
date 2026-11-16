@@ -1,199 +1,169 @@
-import { useEffect, useState } from 'react'
-
+import { useEffect, useRef, useState } from 'react'
 import {
   webmcpImperativeApi,
   type WebmcpImperativeAdapter,
 } from './webmcp-imperative-api'
-
-// Whether this browser context exposes `document.modelContext`. The lesson's
-// human UI works either way; this only drives an informational banner and
-// determines whether we attempt tool registration.
-export type ImperativeSupport = 'checking' | 'supported' | 'unavailable'
-
-// The tool's visible lifecycle. `running` means an agent is currently executing
-// the tool; `success` and `error` are terminal outcomes of the most recent
-// invocation. `idle` covers "no agent has called the tool yet, or the reader
-// pressed Reset".
-export type ImperativeActivity = 'idle' | 'running' | 'success' | 'error'
-
-export interface TodoItem {
-  id: string
-  text: string
-  // Which surface added this item. Rendered as a badge in the UI so a reader
-  // can see, at a glance, which entries came from an agent tool call.
-  source: 'person' | 'agent'
-}
-
-export interface WebmcpImperativeState {
-  support: ImperativeSupport
-  activity: ImperativeActivity
-  todos: readonly TodoItem[]
-  lastResult: string | null
-  lastError: string | null
-  addFromPerson: (text: string) => void
-  remove: (id: string) => void
-  clearAll: () => void
-  reset: () => void
-}
-
-// The single tool this lesson registers, pulled up to module scope so the
-// contract (name, description, JSON Schema) is a literal the reader can point
-// at without navigating through the hook body. The demo component renders this
-// exact object next to the human UI, so what the reader sees always matches
-// what the browser registers.
-const TOOL_NAME = 'addTodo'
-const TOOL_DESCRIPTION = 'Add a new item to the local to-do list on this page.'
-const TOOL_INPUT_SCHEMA: WebmcpInputSchema = {
-  type: 'object',
-  properties: {
-    text: {
-      type: 'string',
-      description: 'The task to add. One short line of plain text.',
-    },
-  },
-  required: ['text'],
-  additionalProperties: false,
-}
-
-export const IMPERATIVE_TOOL_CONTRACT = {
-  name: TOOL_NAME,
-  description: TOOL_DESCRIPTION,
-  inputSchema: TOOL_INPUT_SCHEMA,
-} as const
-
-// Small id helper. Random enough for a per-session UI list; not intended as a
-// stable identifier beyond this page's lifetime.
-function makeId(source: TodoItem['source']): string {
-  return `${source}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
-}
+import {
+  initialPackingItems,
+  packingToolContracts,
+  readItemName,
+  readPackingInput,
+  type PackingItem,
+} from './packing-list'
 
 export function useWebmcpImperative(
   adapter: WebmcpImperativeAdapter = webmcpImperativeApi,
-): WebmcpImperativeState {
-  const [support, setSupport] = useState<ImperativeSupport>('checking')
-  const [activity, setActivity] = useState<ImperativeActivity>('idle')
-  const [todos, setTodos] = useState<readonly TodoItem[]>([])
-  const [lastResult, setLastResult] = useState<string | null>(null)
-  const [lastError, setLastError] = useState<string | null>(null)
+) {
+  const [support, setSupport] = useState<
+    'checking' | 'supported' | 'unavailable'
+  >('checking')
+  const [items, setItems] = useState(initialPackingItems)
+  // Registered callbacks must see updates made earlier in the same turn,
+  // before React commits. Only command handlers write this snapshot, not render.
+  const itemsRef = useRef(initialPackingItems)
+  const nextId = useRef(3)
+  const [notice, setNotice] = useState('')
+  const [error, setError] = useState<string | null>(null)
 
-  // Support detection is a separate effect from registration because the two
-  // have different reasons to change and different failure modes. Splitting
-  // them keeps each responsibility a single hook the reader can trace.
-  useEffect(() => {
-    setSupport(adapter.isSupported() ? 'supported' : 'unavailable')
-  }, [adapter])
+  function commit(next: readonly PackingItem[]) {
+    itemsRef.current = next
+    setItems(next)
+  }
+  function addItem(value: unknown, source: PackingItem['source']) {
+    const name = readItemName(value)
+    const existing = itemsRef.current.find(
+      (item) =>
+        item.name.toLocaleLowerCase('en') === name.toLocaleLowerCase('en'),
+    )
+    if (existing) return { item: existing, added: false }
+    if (itemsRef.current.length >= 40)
+      throw new Error('This weekend list has room for 40 items.')
+    const item: PackingItem = {
+      id: `pack-${++nextId.current}`,
+      name,
+      packed: false,
+      source,
+    }
+    commit([...itemsRef.current, item])
+    return { item, added: true }
+  }
+  function setPacked(id: unknown, packed: unknown) {
+    if (typeof id !== 'string' || typeof packed !== 'boolean')
+      throw new Error('Supply an item id and a boolean packed value.')
+    const item = itemsRef.current.find((entry) => entry.id === id)
+    if (!item)
+      throw new Error('Item not found. Read listPackingItems for current ids.')
+    const updated = { ...item, packed }
+    commit(itemsRef.current.map((entry) => (entry.id === id ? updated : entry)))
+    return updated
+  }
 
   useEffect(() => {
-    // Skip registration entirely when the API is absent: the human to-do list
-    // still works, and there is no browser surface to hand the tool to.
     if (!adapter.isSupported()) {
+      setSupport('unavailable')
       return
     }
-
     const controller = new AbortController()
-
-    // `execute` is captured once, at registration time. That is safe because
-    // every state setter it closes over has a stable identity, and we always
-    // use the functional form of setTodos so the closure never reads a stale
-    // `todos` value.
-    const execute = async (input: unknown): Promise<string> => {
-      // Agent input crosses a trust boundary. Reject anything that does not
-      // match the schema with a clear error string — the browser hands it back
-      // to the agent, so a good message is a correction cue for the next turn.
-      if (typeof input !== 'object' || input === null || !('text' in input)) {
-        const message = `${TOOL_NAME} requires an object with a "text" string field.`
-        setLastError(message)
-        setLastResult(null)
-        setActivity('error')
-        throw new Error(message)
+    // Registration cancellation does not cancel in-flight executions in modern
+    // Chrome. Guard callbacks separately so retained calls cannot mutate a closed UI.
+    function execute(
+      operation: (input: unknown) => unknown,
+    ): WebmcpToolSpec['execute'] {
+      return async (input, options) => {
+        if (controller.signal.aborted || options?.signal.aborted)
+          throw new DOMException('Packing tool canceled.', 'AbortError')
+        try {
+          const result = operation(input)
+          setError(null)
+          return JSON.stringify(result)
+        } catch (reason) {
+          setError(
+            reason instanceof Error ? reason.message : 'Packing action failed.',
+          )
+          throw reason
+        }
       }
-      const rawText = (input as { text: unknown }).text
-      if (typeof rawText !== 'string' || rawText.trim().length === 0) {
-        const message = `${TOOL_NAME} needs a non-empty "text" string.`
-        setLastError(message)
-        setLastResult(null)
-        setActivity('error')
-        throw new Error(message)
-      }
-
-      setActivity('running')
-      setLastError(null)
-
-      const trimmed = rawText.trim()
-      const item: TodoItem = {
-        id: makeId('agent'),
-        text: trimmed,
-        source: 'agent',
-      }
-      setTodos((curr) => [...curr, item])
-
-      const confirmation = `Added to-do: "${trimmed}".`
-      setLastResult(confirmation)
-      setActivity('success')
-      return confirmation
     }
-
-    const spec: WebmcpToolSpec = {
-      name: TOOL_NAME,
-      description: TOOL_DESCRIPTION,
-      inputSchema: TOOL_INPUT_SCHEMA,
-      execute,
-      annotations: {
-        // The tool mutates page state, so it is not read-only. Its return value
-        // is generated by this page, not fetched from elsewhere, so it is not
-        // "untrusted content" in the WebMCP sense.
-        readOnlyHint: false,
-        untrustedContentHint: false,
+    const tools: WebmcpToolSpec[] = [
+      {
+        ...packingToolContracts.list,
+        execute: execute((input) => {
+          readPackingInput(input, [])
+          setNotice('Assistant read the current packing list.')
+          return { items: itemsRef.current }
+        }),
       },
+      {
+        ...packingToolContracts.add,
+        execute: execute((input) => {
+          const data = readPackingInput(input, ['name'])
+          const result = addItem(data.name, 'assistant')
+          setNotice(
+            result.added
+              ? `Assistant added ${result.item.name}.`
+              : `${result.item.name} is already on the list.`,
+          )
+          return result
+        }),
+      },
+      {
+        ...packingToolContracts.pack,
+        execute: execute((input) => {
+          const data = readPackingInput(input, ['id', 'packed'])
+          const item = setPacked(data.id, data.packed)
+          setNotice(
+            `Assistant marked ${item.name} ${item.packed ? 'packed' : 'unpacked'}.`,
+          )
+          return { item }
+        }),
+      },
+    ]
+    async function register() {
+      try {
+        for (const tool of tools) {
+          if (controller.signal.aborted) return
+          await adapter.registerTool(tool, controller.signal)
+        }
+        if (!controller.signal.aborted) setSupport('supported')
+      } catch (reason) {
+        if (controller.signal.aborted) return
+        // A partial registration is unusable: unregister the whole feature.
+        controller.abort()
+        setSupport('unavailable')
+        setError(
+          reason instanceof Error
+            ? reason.message
+            : 'Assistant tools could not be registered.',
+        )
+      }
     }
-
-    // Fire-and-forget. A rejection here means the browser refused registration
-    // (e.g. the `tools` permissions policy blocked it); surface that as the
-    // error activity so a reader can see why nothing happened.
-    adapter.registerTool(spec, controller.signal).catch((err: unknown) => {
-      const message = err instanceof Error ? err.message : String(err)
-      setLastError(message)
-      setActivity('error')
-    })
-
-    // Aborting the controller unregisters the tool. This is the only cleanup
-    // path the Imperative API exposes; without it the tool would outlive the
-    // component and the agent could still call `execute` after unmount.
+    void register()
     return () => controller.abort()
+    // Commands use stable setters and refs only; state changes must not register
+    // new tools or interrupt a browser invocation.
   }, [adapter])
 
-  function addFromPerson(text: string) {
-    const trimmed = text.trim()
-    if (!trimmed) return
-    setTodos((curr) => [
-      ...curr,
-      { id: makeId('person'), text: trimmed, source: 'person' },
-    ])
+  function addFromPerson(name: string) {
+    try {
+      const result = addItem(name, 'you')
+      setError(null)
+      setNotice(
+        result.added
+          ? `Added ${result.item.name}.`
+          : `${result.item.name} is already on the list.`,
+      )
+      return true
+    } catch (reason) {
+      setError(
+        reason instanceof Error ? reason.message : 'Item could not be added.',
+      )
+      return false
+    }
   }
-
-  function remove(id: string) {
-    setTodos((curr) => curr.filter((todo) => todo.id !== id))
+  function setFromPerson(id: string, packed: boolean) {
+    const item = setPacked(id, packed)
+    setError(null)
+    setNotice(`${item.name} marked ${packed ? 'packed' : 'unpacked'}.`)
   }
-
-  function clearAll() {
-    setTodos([])
-  }
-
-  function reset() {
-    setActivity('idle')
-    setLastResult(null)
-    setLastError(null)
-  }
-
-  return {
-    support,
-    activity,
-    todos,
-    lastResult,
-    lastError,
-    addFromPerson,
-    remove,
-    clearAll,
-    reset,
-  }
+  return { support, items, notice, error, addFromPerson, setFromPerson }
 }

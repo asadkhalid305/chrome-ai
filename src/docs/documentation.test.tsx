@@ -85,6 +85,6 @@ describe('documentation experience', () => {
     )
 
     expect(screen.getAllByText(/Challenge \d/)).toHaveLength(3)
-    expect(screen.getAllByText(/addTodo/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/addPackingItem/).length).toBeGreaterThan(0)
   })
 })

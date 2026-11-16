@@ -4,7 +4,7 @@
 // lesson touches. The global was renamed from `navigator.modelContext` to
 // `document.modelContext` in Chrome 150; we type only the new name here so the
 // reader is never tempted to reach for the deprecated one. Verified against
-// https://developer.chrome.com/docs/ai/webmcp/imperative-api on 2026-07-24.
+// https://developer.chrome.com/docs/ai/webmcp/imperative-api on 2026-11-16.
 export {}
 
 declare global {
@@ -35,7 +35,10 @@ declare global {
     // parsed object. The returned value is serialized back to the agent as the
     // tool result. Typed as `unknown` because the agent's input crosses a trust
     // boundary — the lesson code must validate it before use.
-    execute: (input: unknown) => Promise<unknown> | unknown
+    execute: (
+      input: unknown,
+      options?: { signal: AbortSignal },
+    ) => Promise<unknown> | unknown
     annotations?: WebmcpToolAnnotations
     // Explicitly listed cross-origin documents that may see and call this tool.
     // Omitted here because the lesson is same-origin only.
