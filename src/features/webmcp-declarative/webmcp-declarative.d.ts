@@ -2,7 +2,7 @@
 // Chrome 149). The installed DOM typings (`@types/dom-chromium-ai`) cover the
 // built-in model APIs but not WebMCP, so we declare only the members this
 // lesson touches. Verified against
-// https://developer.chrome.com/docs/ai/webmcp/declarative-api on 2026-07-23.
+// https://developer.chrome.com/docs/ai/webmcp/declarative-api on 2026-11-15.
 export {}
 
 declare global {
@@ -14,10 +14,12 @@ declare global {
     respondWith?(result: Promise<unknown>): void
   }
 
-  // Fired on window when an agent activates (pre-fills) or cancels a form tool.
+  // Fired on document.modelContext in Chrome 156+, on window in older trials.
   interface ToolEvent extends Event {
     readonly toolName: string
   }
+
+  interface WebmcpModelContext extends EventTarget {}
 
   interface WindowEventMap {
     toolactivated: ToolEvent

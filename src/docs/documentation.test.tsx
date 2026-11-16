@@ -74,7 +74,7 @@ describe('documentation experience', () => {
     )
 
     expect(screen.getAllByText(/Challenge \d/)).toHaveLength(3)
-    expect(screen.getAllByText(/submitSupportRequest/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/addRepairRequest/).length).toBeGreaterThan(0)
 
     rerender(
       <DocumentationPage

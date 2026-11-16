@@ -536,3 +536,53 @@ screen readers were not independently exercised live. The browser log included
 extension-related warnings and message-channel errors; these did not interrupt
 the observed flow. No extension settings were changed. The main UI uses only
 returned replacements, without invented categories or explanations.
+
+## Declarative repair desk — 2026-11-15
+
+### Environment
+
+- macOS 27.2 (26B123), desktop Chrome reporting 156.0.0.0.
+- Local Vite server at 127.0.0.1:5175 with a process-only
+  `VITE_WEBMCP=true` override. No environment files were changed.
+- Native `document.modelContext`, its event methods, and
+  `SubmitEvent.prototype.respondWith` were present. Existing browser flags and
+  trials were not audited or changed; the lesson remains Experimental.
+- Used Chrome DevTools → Application → WebMCP's native Run Tool interface.
+  The browser connection did not expose a direct WebMCP tool caller.
+
+### Native outcomes
+
+Available Tools discovered `addRepairRequest` from the annotated form. Its Run
+Tool editor exposed name, item, and details parameters. Calling it with Ada,
+bicycle, and “The rear tire is flat.” filled the actual controls and displayed
+the assistant-review notice. The queue stayed empty while DevTools showed In
+Progress. Clicking Add request created R-001, labeled Assistant-assisted, and
+displayed the submitted details and confirmation. DevTools changed to Completed.
+
+A second native invocation filled Sam, clothing, and a loose-button description.
+Clear form emptied the fields, returned Item to Bicycle, and changed the pending
+native call to Canceled. R-001 remained the only request. A subsequent ordinary
+human submission added R-002 for Grace, labeled Added by you, without an agent
+call. The form did not navigate, contact a service, or persist requests.
+
+At 375×900 and 768×1000, screenshots showed readable fields, controls, status,
+and queue layout. Document scroll width matched viewport width at both sizes.
+The temporary viewport override was reset, DevTools closed, and a desktop
+screenshot saved outside the repository. Browser logs inspected after the flow
+contained extension warnings, with no application error in that captured log.
+
+### Automated verification and limitations
+
+Typecheck, all 222 tests, production build, and diff checks passed. Three existing
+WebMCP CSS warnings remain. Deterministic tests cover current/legacy event targets,
+listener cleanup and tool-name filtering, uncontrolled agent-filled values,
+human submission without WebMCP, same visible/returned confirmation, validation
+and rejected responses, cancellation/reset, retained queue entries, distinct ids,
+and safe text rendering.
+
+Although DevTools recorded Completed, its Output pane remained blank during this
+run. Exact native output delivery is therefore pending independent verification;
+the fixture establishes the respondWith promise contents only. The native schema's
+constraints/enum, invalid native calls, removal from Available Tools on tab switch,
+keyboard-only navigation, screen readers, other browsers, and other OSes were not
+independently checked live. No inference or model-download claim applies to WebMCP.

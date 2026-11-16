@@ -128,6 +128,14 @@ explanations are documented separately; the main surface stays minimal.
 
 Teach how semantic HTML forms can become agent tools through annotations. Keep the human-visible form primary, show agent activation and cancellation states, and explain the origin-trial boundary.
 
+The practical example is a local community repair desk. An annotated form
+collects a name, item category, and problem description. An assistant can pre-fill
+it; the person reviews the same values before Add request commits them to the
+visible local queue. Clear form resets a pending fill without clearing the queue.
+No auto-submit toggle, email, scheduling promise, external submission, or model
+inference is part of this example. Event handling follows the current modelContext
+target while retaining compatibility with older window-dispatching trials.
+
 ### Lesson 9: WebMCP Imperative API
 
 Teach `document.modelContext`, explicit tool schemas, execution, cleanup, permissions, and user-visible side effects. Keep this track separate from built-in model inference: WebMCP exposes website capabilities to browser agents; it does not itself run a Chrome AI model.

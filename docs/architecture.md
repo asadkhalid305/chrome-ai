@@ -373,3 +373,20 @@ Native manual popovers put it in the top layer, and CSS anchor positioning track
 the active underline with viewport flip fallbacks. The small feature CSS file
 contains only those browser positioning rules; Tailwind provides all styling.
 JSDOM tests model popover visibility, while positioning requires real Chrome.
+
+## Declarative repair desk
+
+The repair desk's visible uncontrolled form is the tool definition: lowercase
+annotations and native controls remain written out in the feature component.
+Agent-filled DOM values survive React activation renders and are read through
+FormData. One pure validator handles human and agent submissions. Only successful
+validation creates a local queue entry; the exact visible confirmation is
+returned through synchronous SubmitEvent.respondWith after preventDefault.
+The form omits toolautosubmit, keeping a review click in the normal flow.
+
+Chrome 156 dispatches toolactivated/toolcancel on document.modelContext. The
+adapter captures that target for subscription/cleanup and falls back to window
+only for older trials. The hook filters unrelated tool names. There is no model
+session or generic AI hook here. Removing the form unregisters the declarative
+tool; component-local requests disappear on unmount and reload. The imperative
+example retains its current implementation for a later separate commit.

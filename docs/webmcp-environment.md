@@ -65,3 +65,12 @@ Origin-trial tokens are not secrets — they are delivered to every visitor's br
 - `docs/api-scope.md` — curriculum status and reviewed API scope.
 - `docs/teaching-plan.md` — WebMCP track visibility and lesson sequencing.
 - `docs/smoke-tests.md` — record of real supported-Chrome verification runs.
+
+## Declarative practical example (reviewed 2026-11-15)
+
+The declarative tool is now `addRepairRequest`, with name, item (bicycle or
+clothing), and details. It adds only to a local demonstration queue and always
+omits toolautosubmit. Invoke it to fill, then review and click Add request.
+Chrome 156+ dispatches activation/cancel events on document.modelContext rather
+than window; the adapter uses the modern target when available. The existing
+visibility flag, permissions policy, and trial/deployment setup are unchanged.

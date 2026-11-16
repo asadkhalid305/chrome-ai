@@ -8,41 +8,26 @@ import {
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-
 import { WebmcpDeclarativeDemo } from './webmcp-declarative-demo'
 import { useWebmcpDeclarative } from './use-webmcp-declarative'
-import type {
-  ToolEventHandlers,
-  WebmcpDeclarativeAdapter,
+import {
+  webmcpDeclarativeApi,
+  type ToolEventHandlers,
+  type WebmcpDeclarativeAdapter,
 } from './webmcp-declarative-api'
+import { readRepairDetails, repairToolName } from './repair-request'
 
 afterEach(() => {
   cleanup()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
-
-// Sets a form field's value the way the browser's Declarative API fill does:
-// directly on the DOM node, without going through React's onChange. This is
-// distinct from userEvent.type()/fireEvent.change(), which both dispatch the
-// events React listens for and would mask the bug this simulates.
-function setValueWithoutReactEvent(
-  element: HTMLInputElement | HTMLTextAreaElement,
-  value: string,
-) {
-  const valueSetter = Object.getOwnPropertyDescriptor(
-    Object.getPrototypeOf(element),
-    'value',
-  )?.set
-  valueSetter?.call(element, value)
-}
-
-// A controllable fake adapter: it captures the hook's handlers so a test can
-// fire the agent-driven tool events on demand, and reports a fixed support flag.
-function createFakeAdapter(isSupported: boolean) {
-  let handlers: ToolEventHandlers | null = null
+function fakeAdapter(supported = true) {
+  let handlers: ToolEventHandlers | undefined
   const unsubscribe = vi.fn()
   const adapter: WebmcpDeclarativeAdapter = {
-    isSupported: () => isSupported,
-    subscribeToolEvents: (next) => {
+    isSupported: () => supported,
+    subscribeToolEvents(next) {
       handlers = next
       return unsubscribe
     },
@@ -50,237 +35,250 @@ function createFakeAdapter(isSupported: boolean) {
   return {
     adapter,
     unsubscribe,
-    activate: (toolName: string) => handlers?.onActivated(toolName),
-    cancel: (toolName: string) => handlers?.onCancel(toolName),
+    activate: (name = repairToolName) => handlers?.onActivated(name),
+    cancel: (name = repairToolName) => handlers?.onCancel(name),
   }
 }
+function toolEvent(type: string, name = repairToolName) {
+  const event = new Event(type)
+  Object.defineProperty(event, 'toolName', { value: name })
+  return event
+}
+// Simulate native agent fill with no React input/change events.
+function fillAgent() {
+  ;(
+    screen.getByRole('textbox', { name: 'Your name' }) as HTMLInputElement
+  ).value = 'Ada'
+  ;(screen.getByRole('combobox', { name: 'Item' }) as HTMLSelectElement).value =
+    'bicycle'
+  ;(
+    screen.getByRole('textbox', {
+      name: 'What needs fixing?',
+    }) as HTMLTextAreaElement
+  ).value = 'The rear tire is flat.'
+}
+async function fillHuman(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(screen.getByRole('textbox', { name: 'Your name' }), 'Grace')
+  await user.selectOptions(screen.getByRole('combobox'), 'clothing')
+  await user.type(
+    screen.getByRole('textbox', { name: 'What needs fixing?' }),
+    'A loose button on my coat.',
+  )
+}
+function agentSubmit(form: HTMLElement) {
+  const respondWith = vi.fn((promise: Promise<unknown>) => {
+    void promise.catch(() => undefined)
+  })
+  const submit = new Event('submit', { bubbles: true, cancelable: true })
+  Object.defineProperties(submit, {
+    agentInvoked: { value: true },
+    respondWith: { value: respondWith },
+  })
+  fireEvent(form, submit)
+  return { submit, respondWith }
+}
 
-describe('useWebmcpDeclarative', () => {
-  it('reports support and unsubscribes from tool events on unmount', () => {
-    const fake = createFakeAdapter(true)
+describe('declarative events', () => {
+  it('uses document.modelContext on current Chrome and removes listeners', () => {
+    const target = new EventTarget()
+    const original = Object.getOwnPropertyDescriptor(document, 'modelContext')
+    Object.defineProperty(document, 'modelContext', {
+      configurable: true,
+      value: target,
+    })
+    try {
+      const handlers = { onActivated: vi.fn(), onCancel: vi.fn() }
+      const unsubscribe = webmcpDeclarativeApi.subscribeToolEvents(handlers)
+      target.dispatchEvent(toolEvent('toolactivated'))
+      target.dispatchEvent(toolEvent('toolcancel'))
+      expect(handlers.onActivated).toHaveBeenCalledWith(repairToolName)
+      expect(handlers.onCancel).toHaveBeenCalledWith(repairToolName)
+      unsubscribe()
+      target.dispatchEvent(toolEvent('toolactivated'))
+      expect(handlers.onActivated).toHaveBeenCalledOnce()
+    } finally {
+      if (original) Object.defineProperty(document, 'modelContext', original)
+      else delete (document as { modelContext?: unknown }).modelContext
+    }
+  })
+  it('supports the older window event target', () => {
+    const handlers = { onActivated: vi.fn(), onCancel: vi.fn() }
+    const unsubscribe = webmcpDeclarativeApi.subscribeToolEvents(handlers)
+    window.dispatchEvent(toolEvent('toolactivated'))
+    expect(handlers.onActivated).toHaveBeenCalledWith(repairToolName)
+    unsubscribe()
+    window.dispatchEvent(toolEvent('toolcancel'))
+    expect(handlers.onCancel).not.toHaveBeenCalled()
+  })
+  it('filters other tools and cleans up its subscription', () => {
+    const fake = fakeAdapter()
     const { result, unmount } = renderHook(() =>
-      useWebmcpDeclarative(fake.adapter),
+      useWebmcpDeclarative(repairToolName, fake.adapter),
     )
-
-    expect(result.current.support).toBe('supported')
-
+    act(() => fake.activate('anotherTool'))
+    expect(result.current.activity).toBe('idle')
+    act(() => fake.activate())
+    expect(result.current.activity).toBe('activated')
+    act(() => fake.cancel('anotherTool'))
+    expect(result.current.activity).toBe('activated')
+    act(() => fake.cancel())
+    expect(result.current.activity).toBe('canceled')
     unmount()
     expect(fake.unsubscribe).toHaveBeenCalledOnce()
   })
-
-  it('marks the tool unavailable when the API is absent', () => {
-    const fake = createFakeAdapter(false)
-    const { result } = renderHook(() => useWebmcpDeclarative(fake.adapter))
-
+  it('keeps validation, success, reset, and capability separate', () => {
+    const fake = fakeAdapter(false)
+    const { result } = renderHook(() =>
+      useWebmcpDeclarative(repairToolName, fake.adapter),
+    )
     expect(result.current.support).toBe('unavailable')
-  })
-
-  it('reflects agent activation and cancellation', () => {
-    const fake = createFakeAdapter(true)
-    const { result } = renderHook(() => useWebmcpDeclarative(fake.adapter))
-
-    act(() => fake.activate('submitSupportRequest'))
-    expect(result.current.activity).toBe('activated')
-    expect(result.current.toolName).toBe('submitSupportRequest')
-
-    act(() => fake.cancel('submitSupportRequest'))
-    expect(result.current.activity).toBe('canceled')
-  })
-
-  it('records success output and resets back to idle', () => {
-    const fake = createFakeAdapter(true)
-    const { result } = renderHook(() => useWebmcpDeclarative(fake.adapter))
-
-    act(() => result.current.reportSuccess('Routed to the Billing team.'))
-    expect(result.current.activity).toBe('success')
-    expect(result.current.output).toBe('Routed to the Billing team.')
-
+    act(() => result.current.reportError('Invalid details'))
+    expect(result.current.activity).toBe('error')
+    act(() => result.current.reportSuccess('Added locally'))
+    expect(result.current.error).toBeNull()
+    expect(result.current.output).toBe('Added locally')
     act(() => result.current.reset())
     expect(result.current.activity).toBe('idle')
     expect(result.current.output).toBe('')
   })
-
-  // Verified against real Chrome 150: with toolautosubmit, the browser fires
-  // the form's `submit` event for an agent call *before* the window's
-  // `toolactivated` event for that same invocation. Without the suppression
-  // guard, this late activation would revert a just-reported success back to
-  // 'activated'.
-  it('keeps an agent-invoked success when toolactivated arrives right after it', () => {
-    const fake = createFakeAdapter(true)
-    const { result } = renderHook(() => useWebmcpDeclarative(fake.adapter))
-
-    act(() =>
-      result.current.reportSuccess('Routed to the Billing team.', {
-        agentInvoked: true,
-      }),
-    )
-    act(() => fake.activate('submitSupportRequest'))
-
-    expect(result.current.activity).toBe('success')
-    expect(result.current.output).toBe('Routed to the Billing team.')
-  })
-
-  it('still shows activation when it is not immediately preceded by an agent-invoked submit', () => {
-    const fake = createFakeAdapter(true)
-    const { result } = renderHook(() => useWebmcpDeclarative(fake.adapter))
-
-    act(() => fake.activate('submitSupportRequest'))
-
-    expect(result.current.activity).toBe('activated')
-  })
 })
 
-describe('WebmcpDeclarativeDemo', () => {
-  it('keeps the form usable for people without an agent', async () => {
+describe('repair desk', () => {
+  it('adds a human request to the visible local queue without requiring WebMCP', async () => {
     const user = userEvent.setup()
     render(<WebmcpDeclarativeDemo accent="yellow" />)
-
-    await user.type(
-      screen.getByRole('textbox', { name: 'Full name' }),
-      'Ada Lovelace',
-    )
-    await user.type(
-      screen.getByRole('textbox', { name: 'Email' }),
-      'ada@example.com',
-    )
-    await user.type(
-      screen.getByRole('textbox', { name: 'Message' }),
-      'I need help with billing.',
-    )
-
-    await user.click(screen.getByRole('button', { name: 'Submit request' }))
-
-    expect(screen.getByText(/Submitted successfully/i)).toBeVisible()
+    await fillHuman(user)
+    await user.click(screen.getByRole('button', { name: 'Add request' }))
     expect(
-      screen.getByText(
-        /Support request routed to the Billing team for Ada Lovelace/i,
-      ),
-    ).toBeVisible()
+      await screen.findByRole('article', { name: 'Request R-001' }),
+    ).toHaveTextContent('Clothing · Grace')
+    expect(screen.getByRole('article')).toHaveTextContent(
+      'A loose button on my coat.',
+    )
+    expect(screen.getByRole('article')).toHaveTextContent('Added by you')
   })
-
-  it('reads submitted field values even when they bypass React onChange', async () => {
-    const { container } = render(<WebmcpDeclarativeDemo accent="yellow" />)
-
-    // Simulate an agent-driven fill: the browser sets these DOM values
-    // directly, the way the Declarative API does, without ever calling the
-    // inputs' onChange. Component state for these fields stays empty.
-    setValueWithoutReactEvent(
-      screen.getByRole('textbox', { name: 'Full name' }) as HTMLInputElement,
-      'Ada Lovelace',
-    )
-    setValueWithoutReactEvent(
-      screen.getByRole('textbox', { name: 'Email' }) as HTMLInputElement,
-      'ada@example.com',
-    )
-    setValueWithoutReactEvent(
-      screen.getByRole('textbox', {
-        name: 'Message',
-      }) as HTMLTextAreaElement,
-      'I need help with billing.',
-    )
-
-    const form = container.querySelector('form')
-    if (!form) {
-      throw new Error('Expected the support request form to be in the document.')
-    }
-    fireEvent.submit(form)
-
-    expect(await screen.findByText(/Submitted successfully/i)).toBeVisible()
-    expect(
-      screen.getByText(
-        /Support request routed to the Billing team for Ada Lovelace \(ada@example\.com\)/i,
-      ),
-    ).toBeVisible()
-  })
-
-  it('keeps agent-filled fields intact through the "activated" re-render', async () => {
-    const { container } = render(<WebmcpDeclarativeDemo accent="yellow" />)
-
-    // Simulate the real sequence: the browser fills the DOM directly, then
-    // fires toolactivated. That event drives a state update inside
-    // useWebmcpDeclarative, which re-renders this component. If the fields
-    // were still React-controlled, that re-render would snap them back to
-    // stale (empty) state and wipe the fill below.
-    setValueWithoutReactEvent(
-      screen.getByRole('textbox', { name: 'Full name' }) as HTMLInputElement,
-      'Ada Lovelace',
-    )
-    setValueWithoutReactEvent(
-      screen.getByRole('textbox', { name: 'Email' }) as HTMLInputElement,
-      'ada@example.com',
-    )
-    setValueWithoutReactEvent(
-      screen.getByRole('textbox', {
-        name: 'Message',
-      }) as HTMLTextAreaElement,
-      'I need help with billing.',
-    )
-
-    const activation = new Event('toolactivated') as ToolEvent
-    Object.defineProperty(activation, 'toolName', {
-      value: 'submitSupportRequest',
-    })
-    act(() => {
-      window.dispatchEvent(activation)
-    })
-    expect(await screen.findByText(/An agent activated/i)).toBeVisible()
-
-    const form = container.querySelector('form')
-    if (!form) {
-      throw new Error('Expected the support request form to be in the document.')
-    }
-    fireEvent.submit(form)
-
-    expect(await screen.findByText(/Submitted successfully/i)).toBeVisible()
-    expect(
-      screen.getByText(
-        /Support request routed to the Billing team for Ada Lovelace \(ada@example\.com\)/i,
-      ),
-    ).toBeVisible()
-  })
-
-  it('shows a validation error instead of submitting empty fields', async () => {
-    const user = userEvent.setup()
+  it('exposes a semantic form/schema and always requires review', () => {
     render(<WebmcpDeclarativeDemo accent="yellow" />)
-
-    await user.click(screen.getByRole('button', { name: 'Submit request' }))
-
-    expect(
-      screen.getByText(/Add a name, a valid email, and a short message/i),
-    ).toBeVisible()
-    expect(screen.queryByText(/Submitted successfully/i)).not.toBeInTheDocument()
-  })
-
-  it('defaults to the human-review flow, without toolautosubmit', () => {
-    const { container } = render(<WebmcpDeclarativeDemo accent="yellow" />)
-    const form = container.querySelector('form')
-
+    const form = screen.getByRole('form', { name: 'Repair request' })
+    expect(form).toHaveAttribute('toolname', repairToolName)
+    expect(form).toHaveAttribute(
+      'tooldescription',
+      expect.stringContaining('a person must review'),
+    )
     expect(form).not.toHaveAttribute('toolautosubmit')
-    expect(
-      screen.getByRole('checkbox', { name: 'Enable toolautosubmit' }),
-    ).not.toBeChecked()
-  })
-
-  it('sets toolautosubmit on the form when the checkbox is enabled', async () => {
-    const user = userEvent.setup()
-    const { container } = render(<WebmcpDeclarativeDemo accent="yellow" />)
-
-    await user.click(
-      screen.getByRole('checkbox', { name: 'Enable toolautosubmit' }),
+    expect(screen.getByRole('textbox', { name: 'Your name' })).toHaveAttribute(
+      'name',
+      'name',
     )
-
-    const form = container.querySelector('form')
-    expect(form).toHaveAttribute('toolautosubmit')
-  })
-
-  it('exposes the tool name, purpose, and typed parameters to the reader', () => {
-    render(<WebmcpDeclarativeDemo accent="yellow" />)
-
-    expect(screen.getByText('submitSupportRequest')).toBeVisible()
     expect(
-      screen.getByText('Submit a customer support request to the right team.'),
-    ).toBeVisible()
-    expect(screen.getByText('fullName')).toBeVisible()
-    expect(screen.getByText('details')).toBeVisible()
+      screen.getByRole('textbox', { name: 'What needs fixing?' }),
+    ).toHaveAttribute('maxlength', '1000')
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+  })
+  it('retains agent-filled DOM values across activation and returns the same visible confirmation', async () => {
+    const user = userEvent.setup()
+    render(<WebmcpDeclarativeDemo accent="yellow" />)
+    fillAgent()
+    act(() => window.dispatchEvent(toolEvent('toolactivated')))
+    expect(screen.getByText(/An assistant filled these details/)).toBeVisible()
+    expect(screen.getByRole('textbox', { name: 'Your name' })).toHaveValue(
+      'Ada',
+    )
+    expect(screen.queryByRole('article')).not.toBeInTheDocument()
+    const form = screen.getByRole('form', { name: 'Repair request' })
+    const { submit, respondWith } = agentSubmit(form)
+    expect(submit.defaultPrevented).toBe(true)
+    const output = await respondWith.mock.calls[0]![0]
+    expect(screen.getByText(output as string)).toBeVisible()
+    expect(screen.getByRole('article')).toHaveTextContent('Assistant-assisted')
+    expect(screen.getByRole('article')).toHaveTextContent(
+      'The rear tire is flat.',
+    )
+    await user.click(screen.getByRole('button', { name: 'Clear form' }))
+    expect(screen.getByRole('textbox', { name: 'Your name' })).toHaveValue('')
+    expect(screen.getByRole('article')).toBeVisible()
+  })
+  it('rejects agent-invalid options and returns validation without adding a request', async () => {
+    render(<WebmcpDeclarativeDemo accent="yellow" />)
+    fillAgent()
+    const select = screen.getByRole('combobox') as HTMLSelectElement
+    select.value = 'unknown'
+    const { respondWith } = agentSubmit(
+      screen.getByRole('form', { name: 'Repair request' }),
+    )
+    await expect(respondWith.mock.calls[0]![0]).rejects.toThrow(
+      'Choose Bicycle or Clothing',
+    )
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Choose Bicycle or Clothing',
+    )
+    expect(screen.queryByRole('article')).not.toBeInTheDocument()
+  })
+  it('validates whitespace and length in the same submit handler used by humans', () => {
+    render(<WebmcpDeclarativeDemo accent="yellow" />)
+    fillAgent()
+    const input = screen.getByRole('textbox', {
+      name: 'Your name',
+    }) as HTMLInputElement
+    input.value = '   '
+    fireEvent.submit(screen.getByRole('form', { name: 'Repair request' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a name')
+    input.value = 'x'.repeat(81)
+    fireEvent.submit(screen.getByRole('form', { name: 'Repair request' }))
+    expect(screen.queryByRole('article')).not.toBeInTheDocument()
+  })
+  it('resets pending agent fills without modifying the queue and cleans up on leaving', async () => {
+    const user = userEvent.setup()
+    const { unmount } = render(<WebmcpDeclarativeDemo accent="yellow" />)
+    fillAgent()
+    act(() => window.dispatchEvent(toolEvent('toolactivated')))
+    await user.click(screen.getByRole('button', { name: 'Clear form' }))
+    expect(screen.queryByText(/An assistant filled/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('article')).not.toBeInTheDocument()
+    unmount()
+    act(() => window.dispatchEvent(toolEvent('toolactivated')))
+  })
+  it('cancellation does not add a request, and ordinary editing remains available', async () => {
+    const user = userEvent.setup()
+    render(<WebmcpDeclarativeDemo accent="yellow" />)
+    fillAgent()
+    act(() => {
+      window.dispatchEvent(toolEvent('toolactivated'))
+      window.dispatchEvent(toolEvent('toolcancel'))
+    })
+    expect(screen.getByText(/Assistant fill canceled/)).toBeVisible()
+    expect(screen.queryByRole('article')).not.toBeInTheDocument()
+    await user.type(
+      screen.getByRole('textbox', { name: 'What needs fixing?' }),
+      ' Please inspect it.',
+    )
+    await user.click(screen.getByRole('button', { name: 'Add request' }))
+    expect(screen.getByRole('article')).toHaveTextContent('Added by you')
+  })
+  it('escapes submitted text and assigns separate local ids to repeated submissions', async () => {
+    const user = userEvent.setup()
+    render(<WebmcpDeclarativeDemo accent="yellow" />)
+    fillAgent()
+    const text = screen.getByRole('textbox', {
+      name: 'What needs fixing?',
+    }) as HTMLTextAreaElement
+    text.value = '<img src=x onerror=alert(1)>'
+    await user.click(screen.getByRole('button', { name: 'Add request' }))
+    await user.click(screen.getByRole('button', { name: 'Add request' }))
+    expect(screen.getAllByRole('article')).toHaveLength(2)
+    expect(
+      screen.getByRole('article', { name: 'Request R-002' }),
+    ).toHaveTextContent('<img src=x onerror=alert(1)>')
+    expect(document.querySelector('img')).toBeNull()
+  })
+  it('rejects non-text form values and oversized details at the boundary', () => {
+    const data = new FormData()
+    data.set('name', new File(['x'], 'x'))
+    data.set('item', 'bicycle')
+    data.set('details', 'x')
+    expect(() => readRepairDetails(data)).toThrow('Enter a name')
+    data.set('name', 'Ada')
+    data.set('details', 'x'.repeat(1001))
+    expect(() => readRepairDetails(data)).toThrow('Describe the repair')
   })
 })

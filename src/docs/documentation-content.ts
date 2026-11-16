@@ -971,12 +971,12 @@ export const apiGuides: ApiGuide[] = [
     summary:
       'Annotate a normal HTML form so an agent sees its name, purpose, fields, requirements, and allowed values.',
     status: 'Origin trial',
-    statusDetail: 'Origin trial from Chrome 149; local testing uses Chrome flags.',
+    statusDetail:
+      'Origin trial from Chrome 149; local testing uses Chrome flags.',
     prerequisites: [
-      'Enable both WebMCP and DevTools WebMCP flags, then relaunch Chrome.',
-      'Open this demo before opening Application → WebMCP so the form tool is mounted.',
-      'Select submitSupportRequest in Available Tools and enter values in the manual test area.',
-      'The demo’s Enable toolautosubmit checkbox is off by default: after choosing Run tool you must also click the page’s Submit request button before DevTools reports Completed or Error. Turn the checkbox on to see the same tool complete without that click.',
+      'Use a browser with WebMCP enabled and open this demo so its form is mounted.',
+      'Open Chrome DevTools → Application → WebMCP, select addRepairRequest, and enter name, item, and details.',
+      'Run tool fills the form and waits for review. Click Add request to complete it, or Clear form to reset the pending fill.',
     ],
     goodFor: [
       'Existing forms whose labels, names, types, and required fields already describe the action.',
@@ -987,82 +987,74 @@ export const apiGuides: ApiGuide[] = [
       'Auto-submitting consequential forms without deliberate review and security design.',
     ],
     playground:
-      'The support form uses toolname, tooldescription, field names, native types, required attributes, and tool parameter descriptions. A checkbox toggles the real toolautosubmit attribute on and off the same form so the two submission modes stay comparable.',
+      'The repair desk adds validated requests to a component-local queue. Human and assistant fills use the same uncontrolled form and FormData validation. There is no service submission, model inference, or persistence.',
     workflow: {
-      title: 'Compare both submission modes',
+      title: 'Inspect and run the form tool',
       steps: [
-        'Open Chrome DevTools → Application → WebMCP and select submitSupportRequest under Available Tools.',
-        'With Enable toolautosubmit off (the default), enter fullName, email, topic, and details, then choose Run tool — the call only activates and pre-fills the form.',
-        'Switch to the demo tab, click Submit request, then return to DevTools: the call now shows Completed (or Error) with the page’s Input and Output.',
-        'Back in the demo, turn on Enable toolautosubmit, then choose Run tool again with the same or new values.',
-        'This time DevTools reports Completed (or Error) immediately — the demo’s preventDefault() and respondWith() run without a click, and without a real page navigation.',
+        'Open Chrome DevTools → Application → WebMCP and select addRepairRequest.',
+        'Enter name, item (bicycle or clothing), and details, then choose Run tool.',
+        'The page receives toolactivated after fields are filled. Review those visible values.',
+        'Click Add request to complete the call through preventDefault and respondWith.',
+        'Compare the visible queue entry and confirmation with the returned tool output. Clear form cancels/reset fills without clearing the queue.',
       ],
     },
     observe: [
-      'Available Tools shows submitSupportRequest as a Declarative tool.',
-      'Input contains the exact form parameter values.',
-      'Completed or Error output matches the visible activity panel.',
+      'Form annotations and native controls define the tool schema without registerTool.',
+      'An assistant fill does not add a queue entry until the form is reviewed and submitted.',
+      'Chrome 156+ dispatches toolactivated/toolcancel on document.modelContext. Older trial builds used window; the adapter supports both targets.',
     ],
     limitations: [
-      'toolautosubmit is a page-authored, per-form flag, not something an individual agent call chooses; the checkbox exists to compare both modes, not to model real per-call control.',
-      'Browser-native form semantics remain part of the tool contract.',
+      'The component deliberately omits toolautosubmit and does not expose an auto-submit toggle.',
+      'Native constraints describe the schema; shared submission validation still checks trimmed strings, item membership, and size limits.',
+      'All requests are local demo data and disappear on unmount or reload.',
     ],
     lifecycle:
-      'The form tool exists while its annotated form is mounted; event listeners are removed with the demo.',
+      'Mounting the annotated form exposes the tool; removing it unregisters it. The hook filters events by tool name and removes its event listeners on cleanup. There is no model session.',
     demoId: 'webmcp-declarative',
     exercises: [
       {
-        title: 'Route a valid technical request',
-        goal: 'Run the complete Declarative tool successfully.',
+        title: 'Fill and review a repair request',
+        goal: 'See an assistant use the same visible form as a person.',
         setup:
-          'Leave Enable toolautosubmit off. Run submitSupportRequest in DevTools with these values, then click the page’s Submit request button.',
+          'Run addRepairRequest from DevTools with these parameters, review the page, then click Add request.',
         fields: [
-          { label: 'fullName', value: 'Ada Lovelace' },
-          { label: 'email', value: 'ada@example.com' },
-          { label: 'topic', value: 'technical' },
-          {
-            label: 'details',
-            value: 'The on-device model remains in the downloading state.',
-          },
+          { label: 'name', value: 'Ada' },
+          { label: 'item', value: 'bicycle' },
+          { label: 'details', value: 'The rear tire is flat.' },
         ],
         observe:
-          'The page should show agent activation and a routed confirmation.',
+          'No queue entry appears on activation alone. Submitting adds an Assistant-assisted request and returns the same confirmation text.',
         expected:
-          'DevTools records Completed and exposes the same confirmation in Output.',
+          'The invocation completes with a local request id and the submitted details in Output.',
       },
       {
-        title: 'Inspect a validation failure',
-        goal: 'See how page validation becomes tool error output.',
+        title: 'Reject an empty description',
+        goal: 'Keep invalid requests out of the queue.',
         setup:
-          'Leave Enable toolautosubmit off. Run submitSupportRequest in DevTools with these values, then click the page’s Submit request button to trigger validation.',
+          'Try calling the tool with whitespace-only details; if the browser pre-fills it, click Add request to exercise application validation.',
         fields: [
-          { label: 'fullName', value: 'Grace Hopper' },
-          { label: 'email', value: 'not-an-email' },
-          { label: 'topic', value: 'billing' },
-          { label: 'details', value: 'Please review this request.' },
-        ],
-        observe: 'The visible activity panel should show the validation error.',
-        expected:
-          'DevTools records Error with the rejected validation message in Output.',
-      },
-      {
-        title: 'Complete a call with no click',
-        goal: 'Turn on toolautosubmit and compare it against the default human-review mode.',
-        setup:
-          'Turn on Enable toolautosubmit in the demo, then run submitSupportRequest in DevTools with these values. Do not click anything on the page.',
-        fields: [
-          { label: 'fullName', value: 'Alan Turing' },
-          { label: 'email', value: 'alan@example.com' },
-          { label: 'topic', value: 'technical' },
-          {
-            label: 'details',
-            value: 'Confirm this request routes without a manual submit.',
-          },
+          { label: 'name', value: 'Grace' },
+          { label: 'item', value: 'clothing' },
+          { label: 'details', value: '   ' },
         ],
         observe:
-          'The page should show the routed confirmation without a Submit request click.',
+          'The page shows validation feedback without adding a request. Schema/HTML validation can reject malformed input before application submission.',
         expected:
-          'DevTools records Completed on its own; no page navigation occurs because the demo calls preventDefault().',
+          'A browser/schema rejection or an application validation error is returned, without a new queue entry.',
+      },
+      {
+        title: 'Cancel a pending fill',
+        goal: 'Reset the agent workflow without touching existing requests.',
+        setup:
+          'Run addRepairRequest with valid values, then choose Clear form before submission.',
+        fields: [
+          { label: 'name', value: 'Sam' },
+          { label: 'item', value: 'clothing' },
+          { label: 'details', value: 'A button is loose on my coat.' },
+        ],
+        observe:
+          'The pending fill resets. Previous queue entries stay intact, and no new request is added. Leaving the tab removes the form tool.',
+        expected: 'The pending agent operation ends without a new queue entry.',
       },
     ],
     sources: [
@@ -1073,7 +1065,7 @@ export const apiGuides: ApiGuide[] = [
       webmcpDevtools,
       webmcpDevtools149,
     ],
-    reviewedOn: '2026-07-24',
+    reviewedOn: '2026-11-15',
   },
   {
     id: 'webmcp-imperative',

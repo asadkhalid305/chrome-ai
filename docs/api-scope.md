@@ -37,7 +37,7 @@ Status labels below are a reviewed snapshot, not permanent compatibility claims.
 | Writer | Developer trial | Generate a new editable draft from an idea and context | Editable event announcements from supplied facts |
 | Rewriter | Developer trial | Transform existing text by tone or length | Review message tone/length suggestions with Apply and Undo |
 | Proofreader | Developer trial | Corrections as character ranges in the submitted text | Inspect underlined suggestions in a local café review |
-| WebMCP Declarative | Origin trial from Chrome 149 | Expose semantic HTML forms as tools for browser agents | Annotate a visible support-request form |
+| WebMCP Declarative | Origin trial from Chrome 149 | Expose semantic HTML forms as tools for browser agents | Prepare and review a local repair request through a visible form |
 | WebMCP Imperative | Origin trial from Chrome 149 | Register schema-driven JavaScript tools for browser agents | Register and execute a local state-management tool |
 
 Chrome's Proofreader implementation returns correction ranges and replacements only. The official API page records the explainer's `includeCorrectionTypes` and `includeCorrectionExplanation` options as unsupported, so a correction carries no category or explanation today (checked 2026-07-28). The documentation records this limitation; the hover box shows the returned replacement without inventing an explanation.
@@ -164,3 +164,15 @@ returns correction ranges in the submitted input; the example does not use
 `correctedInput` to replace or preview a rewritten review. The guide still marks
 correction types/explanations as unsupported. Underlines and hover boxes are
 inspection only, with no model, network, or persistent-storage fallback.
+
+## Declarative repair desk (reviewed 2026-11-15)
+
+Rechecked the [official declarative guide](https://developer.chrome.com/docs/ai/webmcp/declarative-api).
+Forms register through toolname/tooldescription and native field annotations.
+This example omits toolautosubmit; tool invocation pre-fills the visible form
+for review. SubmitEvent.agentInvoked and respondWith return validation or a
+local queue confirmation after preventDefault. Chrome 156+ uses
+`document.modelContext` for toolactivated/toolcancel; window listeners are retained
+only as an older-trial fallback. Removing the form unregisters the tool.
+Existing app flags, browser permissions, and deployment headers are preserved.
+No inference session, remote service, trial registration, or publication is added.

@@ -63,6 +63,7 @@ const webmcpDemos: DemoDefinition[] = [
   {
     id: 'webmcp-declarative',
     label: 'Declarative API',
+    presentation: 'practical',
     component: WebmcpDeclarativeDemo,
     track: 'webmcp',
   },
