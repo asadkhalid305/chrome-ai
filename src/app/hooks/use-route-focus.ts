@@ -17,9 +17,9 @@ export function useRouteFocus(
   // itself would re-run this on navigations that did not change anything. The
   // key changes only when the visible page changes.
   const routeKey =
-    route.surface === 'playground'
-      ? `playground-${route.demoId}`
-      : `docs-${route.sectionId}`
+    route.surface === 'docs'
+      ? `docs-${route.sectionId}`
+      : `${route.surface}-${route.demoId}`
 
   useEffect(() => {
     if (!mainRef.current) return

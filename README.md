@@ -14,7 +14,7 @@ The project currently contains seven independently runnable lessons:
 - Rewriter (experimental developer trial);
 - Proofreader (experimental developer trial).
 
-The sticky tab bar mounts one lesson at a time for presentation-friendly navigation. Each lesson keeps the native browser call in an adapter, owns its session and cancellation lifecycle in a React hook, and presents capability, download, running, canceled, success, and error states in an accessible UI.
+The site opens on a practical example. Use the switch above the demo to open the API playground for the same API. Both views have shareable links, and existing `#playground/<api>` links still open the playground. Each lesson keeps the native browser call in an adapter, owns its session and cancellation lifecycle in a React hook, and presents capability, download, running, canceled, success, and error states in an accessible UI.
 
 A separate WebMCP track (website tools for browser agents, not on-device inference) is appended after the core lessons by default. Set `VITE_WEBMCP=false` in a local `.env` file to hide it for a shorter, built-in-AI-only demo; see `.env.example`. See [the WebMCP environment guide](docs/webmcp-environment.md) for the Chrome flag, verification tool, and deployed-environment setup this track needs.
 

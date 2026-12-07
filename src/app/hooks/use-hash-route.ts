@@ -3,9 +3,10 @@ import { useEffect, useState } from 'react'
 import { isDemoVisible, visibleDemoIds } from '../demo-registry'
 import {
   parseAppRoute,
-  playgroundHash,
+  demoHash,
   type AppRoute,
   type DemoId,
+  type DemoView,
 } from '../navigation'
 
 // The location hash is the single source of truth for which surface is showing,
@@ -26,13 +27,13 @@ export function useHashRoute() {
     return () => window.removeEventListener('hashchange', syncRouteFromHash)
   }, [])
 
-  function navigateToDemo(demoId: DemoId) {
+  function navigateToDemo(demoId: DemoId, view: DemoView) {
     if (!isDemoVisible(demoId)) return
-    const hash = playgroundHash(demoId)
+    const hash = demoHash(demoId, view)
     // Assigning the hash it already has fires no `hashchange` event, so a repeat
     // navigation has to update state directly or the click does nothing.
     if (window.location.hash === hash) {
-      setRoute({ surface: 'playground', demoId })
+      setRoute({ surface: view, demoId })
       return
     }
     window.location.hash = hash

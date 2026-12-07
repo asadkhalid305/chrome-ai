@@ -14,8 +14,8 @@ afterEach(() => {
 // indices (e.g. "7. Proofreader" as the last tab). The separate WebMCP track
 // defaults on and is read at module load, so force it off and re-import fresh
 // to keep this suite's tab count and End/Home navigation deterministic.
-async function renderApp() {
-  vi.stubEnv('VITE_WEBMCP', 'false')
+async function renderApp({ webmcp = false } = {}) {
+  vi.stubEnv('VITE_WEBMCP', String(webmcp))
   vi.resetModules()
   const { App } = await import('./app')
   render(<App />)
@@ -76,7 +76,52 @@ describe('Chrome AI demo tabs', () => {
 
     await user.click(screen.getByRole('tab', { name: '3. Summarizer' }))
 
-    expect(window.location.hash).toBe('#playground/summarizer')
+    expect(window.location.hash).toBe('#practical/summarizer')
+  })
+
+  it('switches views for the same API and restores the previous view with Back', async () => {
+    const user = userEvent.setup()
+    window.history.replaceState(null, '', '/#practical/prompt')
+    await renderApp()
+
+    const practical = screen.getByRole('link', { name: 'Practical example' })
+    const playground = screen.getByRole('link', { name: 'API playground' })
+    expect(practical).toHaveAttribute('aria-current', 'page')
+    expect(playground).toHaveAttribute('href', '#playground/prompt')
+
+    await user.click(playground)
+    await waitFor(() => expect(playground).toHaveAttribute('aria-current', 'page'))
+    expect(screen.getByRole('tab', { name: '4. Prompt' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toContain('bat and a ball')
+
+    window.history.back()
+    await waitFor(() => expect(practical).toHaveAttribute('aria-current', 'page'))
+  })
+
+  it('unregisters practical WebMCP tools when opening the WebMCP playground', async () => {
+    const registerTool = vi.fn(async (_tool: WebmcpToolSpec, _options: WebmcpRegisterToolOptions) => {})
+    Object.defineProperty(document, 'modelContext', {
+      configurable: true,
+      value: { registerTool },
+    })
+    try {
+      const user = userEvent.setup()
+      window.history.replaceState(null, '', '/#practical/webmcp-imperative')
+      await renderApp({ webmcp: true })
+      await waitFor(() => expect(registerTool).toHaveBeenCalledTimes(3))
+      const [practicalTool, options] = registerTool.mock.calls[0]
+      expect(practicalTool.name).toBe('listPackingItems')
+
+      await user.click(screen.getByRole('link', { name: 'API playground' }))
+      await waitFor(() => expect(registerTool).toHaveBeenCalledTimes(4))
+      expect(options.signal?.aborted).toBe(true)
+      expect(registerTool.mock.calls[3][0].name).toBe('addTodo')
+    } finally {
+      Reflect.deleteProperty(document, 'modelContext')
+    }
   })
 
   it('restores the tab named in the URL on load instead of the first tab', async () => {
@@ -218,7 +263,7 @@ describe('Chrome AI demo tabs', () => {
   })
 })
 
-it('uses registry presentation metadata to keep practical views minimal', async () => {
+it('keeps practical views free of the playground header', async () => {
   vi.stubEnv('VITE_REVEAL_CHROME', 'true')
   const user = userEvent.setup()
   await renderApp()

@@ -34,8 +34,10 @@ export const documentationSectionIds = [
 export type DocumentationSectionId =
   (typeof documentationSectionIds)[number]
 
+export type DemoView = 'practical' | 'playground'
+
 export type AppRoute =
-  | { surface: 'playground'; demoId: DemoId }
+  | { surface: DemoView; demoId: DemoId }
   | { surface: 'docs'; sectionId: DocumentationSectionId }
 
 const knownDemoIds = new Set<string>(demoIds)
@@ -58,20 +60,18 @@ export function parseAppRoute(
     }
   }
 
-  if (
-    surface === 'playground' &&
-    id &&
-    knownDemoIds.has(id) &&
-    visibleDemoIds.has(id)
-  ) {
-    return { surface: 'playground', demoId: id as DemoId }
+  return {
+    surface: surface === 'playground' ? 'playground' : 'practical',
+    demoId:
+      (surface === 'playground' || surface === 'practical') &&
+      id && knownDemoIds.has(id) && visibleDemoIds.has(id)
+        ? (id as DemoId)
+        : 'translator',
   }
-
-  return { surface: 'playground', demoId: 'translator' }
 }
 
-export function playgroundHash(demoId: DemoId) {
-  return `#playground/${demoId}`
+export function demoHash(demoId: DemoId, view: DemoView) {
+  return `#${view}/${demoId}`
 }
 
 export function documentationHash(sectionId: DocumentationSectionId) {

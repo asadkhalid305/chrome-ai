@@ -30,7 +30,7 @@ export function PlaygroundSidebar({
 }: PlaygroundSidebarProps) {
   return (
     <div
-      aria-label="Playground"
+      aria-label="Examples"
       aria-orientation="vertical"
       className="flex flex-col gap-1 px-3 py-4"
       role="tablist"

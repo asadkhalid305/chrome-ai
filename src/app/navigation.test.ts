@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   documentationHash,
   parseAppRoute,
-  playgroundHash,
+  demoHash,
 } from './navigation'
 
 const allVisible = new Set([
@@ -52,7 +52,7 @@ describe('app hash routes', () => {
   })
 
   it('builds stable public hashes', () => {
-    expect(playgroundHash('summarizer')).toBe('#playground/summarizer')
+    expect(demoHash('summarizer', 'playground')).toBe('#playground/summarizer')
     expect(documentationHash('requirements')).toBe('#docs/requirements')
   })
 })

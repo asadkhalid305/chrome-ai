@@ -240,12 +240,13 @@ sequential posts can retain independent labels; it never knows about posts.
 Post updates are guarded by a feature-owned revision and retain the original text.
 Cancel keeps completed labels and lets the user retry only unfinished posts.
 
-The registry's optional `presentation` metadata selects practical or lesson
-framing. Translator and Language Detector mark themselves practical, and App
-reads this metadata rather than growing conditions based on individual API ids.
-Unspecified entries keep the existing lesson header. Future practical API and
-WebMCP conversions should update their registry entry, not add an App branch.
+## Practical and playground views
 
+Each runnable entry in the demo registry pairs the original playground with a
+practical example. The hash selects the view and API. Existing
+`#playground/<api>` links open the original controls, and
+`#practical/<api>` links open the practical example. The app mounts only the
+selected example so switching views releases model sessions and WebMCP tools.
 
 ## Shared Escape handling
 

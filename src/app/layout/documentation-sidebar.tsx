@@ -5,7 +5,7 @@ import { accentForDocumentationSection } from '../../docs/documentation-accents'
 import { navItemClassNames } from '../../theme/accent'
 import {
   documentationHash,
-  playgroundHash,
+  demoHash,
   type DocumentationSectionId,
 } from '../navigation'
 import { NavGroupLabel } from './nav-group-label'
@@ -24,7 +24,7 @@ export function DocumentationSidebar({
     <div className="flex flex-col gap-1 px-3 py-4">
       <a
         className="mb-2 flex items-center rounded-lg border border-brand-blue/25 bg-brand-blue/5 px-3 py-2 text-sm font-bold text-brand-blue hover:bg-brand-blue/10"
-        href={playgroundHash('translator')}
+        href={demoHash('translator', 'playground')}
         onClick={onNavigate}
       >
         <span aria-hidden="true" className="mr-2">

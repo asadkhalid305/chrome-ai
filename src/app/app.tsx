@@ -7,6 +7,7 @@ import { revealChromeByDefault } from './feature-flags'
 import { useDemoTabList } from './hooks/use-demo-tab-list'
 import { useHashRoute } from './hooks/use-hash-route'
 import { useRouteFocus } from './hooks/use-route-focus'
+import { DemoViewLinks } from './layout/demo-view-links'
 import { DocumentationSidebar } from './layout/documentation-sidebar'
 import { MobileNavToggle } from './layout/mobile-nav-toggle'
 import { PlaygroundHeader } from './layout/playground-header'
@@ -24,11 +25,13 @@ function documentationLabel(sectionId: string) {
 
 export function App() {
   const { route, navigateToDemo } = useHashRoute()
+  const isDocs = route.surface === 'docs'
+  const view = isDocs ? 'practical' : route.surface
   const [isMobileNavigationOpen, setIsMobileNavigationOpen] = useState(false)
 
   function openDemo(demoId: DemoId) {
     setIsMobileNavigationOpen(false)
-    navigateToDemo(demoId)
+    navigateToDemo(demoId, view)
   }
 
   const { registerTab, handleTabKeyDown, focusDemoTab } = useDemoTabList(
@@ -36,16 +39,16 @@ export function App() {
     openDemo,
   )
 
-  // The playground panel is always mounted from a real demo, so leaving the
+  // The selected ID always names a real demo, so leaving the
   // documentation returns focus to the tab that will be showing.
   const selectedDemoId =
-    route.surface === 'playground' ? route.demoId : visibleDemos[0].id
+    isDocs ? visibleDemos[0].id : route.demoId
   const mainRef = useRouteFocus(route, () => focusDemoTab(selectedDemoId))
 
   const selectedDemo =
     visibleDemos.find((demo) => demo.id === selectedDemoId) ?? visibleDemos[0]
-  const SelectedDemo = selectedDemo.component
-  const isDocs = route.surface === 'docs'
+  const practicalDemo = view === 'practical' ? selectedDemo.practical : undefined
+  const SelectedDemo = practicalDemo ?? selectedDemo.component
 
   return (
     <RevealContext value={revealChromeByDefault}>
@@ -57,7 +60,7 @@ export function App() {
 
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
           <nav
-            aria-label={isDocs ? 'Documentation' : 'Playground'}
+            aria-label={isDocs ? 'Documentation' : 'Examples'}
             className={`bg-brand-white/95 flex w-full flex-col border-b border-brand-blue/15 shadow-sm md:min-h-0 md:w-64 md:shrink-0 md:border-r md:border-b-0 ${
               isMobileNavigationOpen ? 'min-h-0 flex-1' : 'shrink-0'
             }`}
@@ -70,7 +73,7 @@ export function App() {
                   ? documentationLabel(route.sectionId)
                   : selectedDemo.label
               }
-              surfaceLabel={isDocs ? 'Documentation' : 'Playground'}
+              surfaceLabel={isDocs ? 'Documentation' : 'Examples'}
             />
 
             <div
@@ -101,7 +104,7 @@ export function App() {
               cannot extend the outer document beyond the viewport. */}
           <main
             aria-label={
-              isDocs ? 'Chrome AI documentation' : 'Chrome AI playground'
+              isDocs ? 'Chrome AI documentation' : 'Chrome AI examples'
             }
             className={`relative min-h-0 flex-1 overflow-y-auto outline-none md:block ${
               isMobileNavigationOpen ? 'hidden' : 'block'
@@ -109,12 +112,6 @@ export function App() {
             ref={mainRef}
             tabIndex={-1}
           >
-            {!isDocs &&
-            revealChromeByDefault &&
-            selectedDemo.presentation !== 'practical' ? (
-              <PlaygroundHeader />
-            ) : null}
-
             <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-10">
               {isDocs ? (
                 <DocumentationPage
@@ -129,6 +126,12 @@ export function App() {
                   role="tabpanel"
                   tabIndex={0}
                 >
+                  {selectedDemo.practical ? (
+                    <DemoViewLinks demoId={selectedDemo.id} view={view} />
+                  ) : null}
+                  {revealChromeByDefault && !practicalDemo ? (
+                    <PlaygroundHeader />
+                  ) : null}
                   <SelectedDemo accent={selectedDemo.accent} />
                 </div>
               )}

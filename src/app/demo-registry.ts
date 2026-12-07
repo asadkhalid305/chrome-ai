@@ -1,15 +1,24 @@
 import type { ComponentType } from 'react'
 
 import { LanguageDetectorDemo } from '../features/language-detector/language-detector-demo'
+import { LanguageDetectorPlayground } from '../features/language-detector/language-detector-playground'
 import { PromptDemo } from '../features/prompt/prompt-demo'
+import { PromptPlayground } from '../features/prompt/prompt-playground'
 import { ProofreaderDemo } from '../features/proofreader/proofreader-demo'
+import { ProofreaderPlayground } from '../features/proofreader/proofreader-playground'
 import { RewriterDemo } from '../features/rewriter/rewriter-demo'
+import { RewriterPlayground } from '../features/rewriter/rewriter-playground'
 import { SummarizerDemo } from '../features/summarizer/summarizer-demo'
+import { SummarizerPlayground } from '../features/summarizer/summarizer-playground'
 import { TranslatorDemo } from '../features/translator/translator-demo'
+import { TranslatorPlayground } from '../features/translator/translator-playground'
 import { WebmcpDeclarativeDemo } from '../features/webmcp-declarative/webmcp-declarative-demo'
+import { WebmcpDeclarativePlayground } from '../features/webmcp-declarative/webmcp-declarative-playground'
 import { WebmcpImperativeDemo } from '../features/webmcp-imperative/webmcp-imperative-demo'
+import { WebmcpImperativePlayground } from '../features/webmcp-imperative/webmcp-imperative-playground'
 import { WebMcpIntro } from '../features/webmcp/webmcp-intro'
 import { WriterDemo } from '../features/writer/writer-demo'
+import { WriterPlayground } from '../features/writer/writer-playground'
 import { accentForPosition, type DemoAccent } from '../theme/accent'
 import { webmcpTrackEnabled } from './feature-flags'
 import type { DemoId } from './navigation'
@@ -20,7 +29,7 @@ export interface Demo {
   component: ComponentType<{ accent: DemoAccent }>
   accent: DemoAccent
   track?: 'webmcp'
-  presentation?: 'practical' | 'lesson'
+  practical?: ComponentType<{ accent: DemoAccent }>
 }
 
 type DemoDefinition = Omit<Demo, 'accent'>
@@ -32,25 +41,45 @@ const apiDemos: DemoDefinition[] = [
   {
     id: 'translator',
     label: 'Translator',
-    component: TranslatorDemo,
-    presentation: 'practical',
+    component: TranslatorPlayground,
+    practical: TranslatorDemo,
   },
   {
     id: 'language-detector',
-    presentation: 'practical',
     label: 'Language Detector',
-    component: LanguageDetectorDemo,
+    component: LanguageDetectorPlayground,
+    practical: LanguageDetectorDemo,
   },
   {
     id: 'summarizer',
     label: 'Summarizer',
-    component: SummarizerDemo,
-    presentation: 'practical',
+    component: SummarizerPlayground,
+    practical: SummarizerDemo,
   },
-  { id: 'prompt', label: 'Prompt', component: PromptDemo, presentation: 'practical' },
-  { id: 'writer', label: 'Writer', component: WriterDemo, presentation: 'practical' },
-  { id: 'rewriter', label: 'Rewriter', component: RewriterDemo, presentation: 'practical' },
-  { id: 'proofreader', label: 'Proofreader', component: ProofreaderDemo, presentation: 'practical' },
+  {
+    id: 'prompt',
+    label: 'Prompt',
+    component: PromptPlayground,
+    practical: PromptDemo,
+  },
+  {
+    id: 'writer',
+    label: 'Writer',
+    component: WriterPlayground,
+    practical: WriterDemo,
+  },
+  {
+    id: 'rewriter',
+    label: 'Rewriter',
+    component: RewriterPlayground,
+    practical: RewriterDemo,
+  },
+  {
+    id: 'proofreader',
+    label: 'Proofreader',
+    component: ProofreaderPlayground,
+    practical: ProofreaderDemo,
+  },
 ]
 
 const webmcpDemos: DemoDefinition[] = [
@@ -63,15 +92,15 @@ const webmcpDemos: DemoDefinition[] = [
   {
     id: 'webmcp-declarative',
     label: 'Declarative API',
-    presentation: 'practical',
-    component: WebmcpDeclarativeDemo,
+    component: WebmcpDeclarativePlayground,
+    practical: WebmcpDeclarativeDemo,
     track: 'webmcp',
   },
   {
     id: 'webmcp-imperative',
-    presentation: 'practical',
     label: 'Imperative API',
-    component: WebmcpImperativeDemo,
+    component: WebmcpImperativePlayground,
+    practical: WebmcpImperativeDemo,
     track: 'webmcp',
   },
 ]
