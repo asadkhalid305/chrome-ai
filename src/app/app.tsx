@@ -127,7 +127,11 @@ export function App() {
                   tabIndex={0}
                 >
                   {selectedDemo.practical ? (
-                    <DemoViewLinks demoId={selectedDemo.id} view={view} />
+                    <DemoViewLinks
+                      accent={selectedDemo.accent}
+                      demoId={selectedDemo.id}
+                      view={view}
+                    />
                   ) : null}
                   {revealChromeByDefault && !practicalDemo ? (
                     <PlaygroundHeader />
